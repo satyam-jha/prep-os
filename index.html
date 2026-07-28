@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<title>Prep OS — Satyam</title>
+<style>
+:root{
+  --bg:#0b0e13; --bg2:#11151c; --bg3:#161b24; --line:#1e2430; --line2:#2a3240;
+  --tx:#d7dee8; --tx2:#8a95a5; --tx3:#5d6779;
+  --dsa:#5ed6c4; --sd:#8b9dff; --plan:#e0b25e; --app:#e0715e; --jr:#c88bf0; --ok:#4ec98a;
+  --mono:'SF Mono','JetBrains Mono','Fira Code',ui-monospace,Menlo,Consolas,monospace;
+  --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+a{color:var(--dsa)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+
+/* ---------- layout ---------- */
+.app{display:flex;min-height:100vh}
+.nav{width:212px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:18px 16px 14px;border-bottom:1px solid var(--line)}
+.brand h1{margin:0;font-family:var(--mono);font-size:15px;letter-spacing:.5px;color:#fff;font-weight:700}
+.brand p{margin:3px 0 0;font-size:11px;color:var(--tx3);font-family:var(--mono)}
+.navlist{padding:10px 8px;flex:1}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:8px;
+  color:var(--tx2);font-size:13px;text-align:left;transition:.15s;margin-bottom:2px}
+.navbtn:hover{background:var(--bg3);color:var(--tx)}
+.navbtn.on{background:var(--bg3);color:#fff;font-weight:600}
+.navbtn .ic{width:16px;text-align:center;font-size:13px}
+.navbtn .pill{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--tx3)}
+.navfoot{padding:12px 14px;border-top:1px solid var(--line);font-size:10.5px;color:var(--tx3);font-family:var(--mono)}
+
+.main{flex:1;min-width:0;padding:0 0 60px}
+.top{position:sticky;top:0;z-index:20;background:rgba(11,14,19,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding:16px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h2{margin:0;font-size:17px;font-weight:700;color:#fff}
+.top .sub{font-size:12px;color:var(--tx3);font-family:var(--mono)}
+.top .right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wrap{padding:20px 24px;max-width:1180px}
+.view{display:none}.view.on{display:block}
+
+/* ---------- atoms ---------- */
+.btn{padding:7px 13px;border-radius:8px;background:var(--bg3);border:1px solid var(--line2);
+  color:var(--tx);font-size:12.5px;transition:.15s}
+.btn:hover{border-color:#3d4757;color:#fff}
+.btn.pri{background:var(--dsa);color:#06231e;border-color:var(--dsa);font-weight:600}
+.btn.pri:hover{filter:brightness(1.1);color:#06231e}
+.btn.sm{padding:5px 10px;font-size:11.5px}
+.btn.dgr{color:#e0715e;border-color:#4a2b28}
+.inp,select,textarea{width:100%;padding:9px 11px;background:var(--bg);border:1px solid var(--line2);
+  border-radius:8px;outline:none;transition:.15s}
+.inp:focus,select:focus,textarea:focus{border-color:var(--dsa)}
+textarea{resize:vertical;min-height:70px;line-height:1.55}
+label.f{display:block;font-size:11px;color:var(--tx3);font-family:var(--mono);
+  text-transform:uppercase;letter-spacing:.6px;margin:0 0 5px}
+.field{margin-bottom:13px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mono{font-family:var(--mono)}
+.dim{color:var(--tx3)}
+.empty{padding:34px 16px;text-align:center;color:var(--tx3);font-size:13px}
+
+/* stat cards */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px 15px}
+.stat .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--tx3)}
+.stat .val{font-size:24px;font-weight:700;color:#fff;margin-top:6px;line-height:1}
+.stat .val small{font-size:12px;color:var(--tx3);font-weight:400}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;transition:width .4s}
+
+/* section head */
+.sh{display:flex;align-items:center;gap:9px;margin:22px 0 10px;font-family:var(--mono);
+  font-size:11px;letter-spacing:.9px;text-transform:uppercase;color:var(--tx2)}
+.sh:before{content:'';width:3px;height:13px;border-radius:2px;background:var(--line2)}
+.sh.dsa:before{background:var(--dsa)} .sh.sd:before{background:var(--sd)}
+.sh.plan:before{background:var(--plan)} .sh.app:before{background:var(--app)}
+.sh .n{margin-left:auto;color:var(--tx3);font-size:10.5px;letter-spacing:0}
+
+/* chips */
+.chip{padding:3px 8px;border-radius:20px;font-family:var(--mono);font-size:10px;
+  border:1px solid var(--line2);color:var(--tx2);white-space:nowrap}
+.chip.E{color:#4ec98a;border-color:#24503b} .chip.M{color:#e0b25e;border-color:#54452a}
+.chip.H{color:#e0715e;border-color:#54312a}
+.tag{padding:3px 9px;border-radius:6px;font-size:11px;font-family:var(--mono)}
+
+/* filter bar */
+.fbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.fbar .inp,.fbar select{width:auto;min-width:120px;padding:7px 10px;font-size:12.5px}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{padding:6px 12px;font-size:12px;color:var(--tx3);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--bg3);color:#fff;font-weight:600}
+
+/* list rows */
+.lrow{display:flex;align-items:center;gap:11px;padding:10px 12px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:9px;margin-bottom:6px;transition:.13s}
+.lrow:hover{border-color:var(--line2)}
+.lrow.done{opacity:.5}
+.lrow.done .nm{text-decoration:line-through}
+.lrow .nm{flex:1;min-width:0;font-size:13.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb{width:17px;height:17px;flex-shrink:0;border-radius:5px;border:1.5px solid var(--line2);
+  display:grid;place-items:center;font-size:11px;color:transparent;transition:.13s}
+.cb.on{background:var(--dsa);border-color:var(--dsa);color:#06231e;font-weight:700}
+.cb.rev{background:var(--plan);border-color:var(--plan);color:#2a1f06;font-weight:700}
+
+/* accordion */
+.acc{margin-bottom:8px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--bg2)}
+.acch{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left}
+.acch:hover{background:var(--bg3)}
+.acch .t{flex:1;min-width:0}
+.acch .t b{display:block;font-size:13.5px;color:#fff;font-weight:600}
+.acch .t span{font-size:11.5px;color:var(--tx3)}
+.accb{padding:4px 12px 14px;border-top:1px solid var(--line)}
+.mini{width:44px;height:4px;background:var(--line);border-radius:3px;overflow:hidden;flex-shrink:0}
+.mini i{display:block;height:100%}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
+.tbl th{text-align:left;padding:9px 10px;font-family:var(--mono);font-size:10px;letter-spacing:.6px;
+  text-transform:uppercase;color:var(--tx3);border-bottom:1px solid var(--line2);position:sticky;top:0;background:var(--bg)}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--line)}
+.tbl tr:hover td{background:var(--bg2)}
+.tbl select{padding:4px 7px;font-size:11.5px;width:auto}
+.sc{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:6px;
+  font-family:var(--mono);font-size:11px;font-weight:700}
+.sc5{background:#1d4433;color:#7ee2ac} .sc4{background:#22402c;color:#8fd6a0}
+.sc3{background:#403a1d;color:#e4cd82} .sc2{background:#42301e;color:#e8b183}
+.sc1{background:#43231f;color:#eb968a}
+
+/* modal */
+.ovl{position:fixed;inset:0;background:rgba(4,6,10,.78);backdrop-filter:blur(3px);z-index:100;
+  display:none;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
+.ovl.on{display:flex}
+.mod{background:var(--bg2);border:1px solid var(--line2);border-radius:14px;width:100%;max-width:520px;
+  padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.mod h3{margin:0 0 4px;font-size:16px;color:#fff}
+.mod .msub{font-size:12px;color:var(--tx3);margin-bottom:16px;font-family:var(--mono)}
+.mact{display:flex;gap:9px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+
+/* schedule */
+.day{margin-bottom:9px}
+.blk{display:flex;gap:11px;align-items:flex-start;padding:9px 12px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:9px;margin-bottom:5px}
+.blk .tm{font-family:var(--mono);font-size:11.5px;color:var(--tx2);width:104px;flex-shrink:0;padding-top:1px}
+.blk .ac{flex:1;font-size:13px;min-width:0}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:6px}
+
+/* journal */
+.jent{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px 15px;margin-bottom:9px}
+.jent .jh{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.jent .jd{font-family:var(--mono);font-size:12px;color:#fff;font-weight:600}
+.jent p{margin:6px 0 0;font-size:13px;color:var(--tx);white-space:pre-wrap;line-height:1.6}
+.jent .jl{font-family:var(--mono);font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:.5px;margin-top:10px}
+.energy{display:flex;gap:3px}
+.energy i{width:13px;height:5px;border-radius:2px;background:var(--line2)}
+.energy i.on{background:var(--ok)}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--bg3);border:1px solid var(--line2);color:#fff;padding:10px 18px;border-radius:10px;
+  font-size:13px;z-index:200;transition:.25s;opacity:0;pointer-events:none}
+.toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+
+@media(max-width:860px){
+  .app{flex-direction:column}
+  .nav{width:100%;height:auto;position:sticky;top:0;z-index:30;flex-direction:row;overflow-x:auto;
+    border-right:none;border-bottom:1px solid var(--line)}
+  .brand{display:none}
+  .navlist{display:flex;padding:7px;gap:4px;flex:1}
+  .navbtn{white-space:nowrap;padding:8px 12px;margin:0}
+  .navbtn .pill{display:none}
+  .navfoot{display:none}
+  .wrap{padding:16px 14px}
+  .top{padding:13px 14px}
+  .blk .tm{width:88px;font-size:11px}
+  .tbl{font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="nav">
+    <div class="brand">
+      <h1>PREP&nbsp;OS</h1>
+      <p id="brandsub">satyam@tier1</p>
+    </div>
+    <div class="navlist" id="navlist"></div>
+    <div class="navfoot">
+      <div>saved locally · auto</div>
+      <div id="lastsave" style="margin-top:3px"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div>
+        <h2 id="vtitle">Today</h2>
+        <div class="sub" id="vsub"></div>
+      </div>
+      <div class="right" id="vactions"></div>
+    </div>
+    <div class="wrap">
+      <div class="view on" id="v-today"></div>
+      <div class="view" id="v-dsa"></div>
+      <div class="view" id="v-sd"></div>
+      <div class="view" id="v-plan"></div>
+      <div class="view" id="v-sched"></div>
+      <div class="view" id="v-comp"></div>
+      <div class="view" id="v-jr"></div>
+      <div class="view" id="v-data"></div>
+    </div>
+  </main>
+</div>
+
+<div class="ovl" id="ovl"><div class="mod" id="mod"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SEED = {"dsa":[{"id":"d1","w":1,"p":"Arrays & Hashing","n":"Contains Duplicate","d":"Easy"},{"id":"d2","w":1,"p":"Arrays & Hashing","n":"Valid Anagram","d":"Easy"},{"id":"d3","w":1,"p":"Arrays & Hashing","n":"Two Sum","d":"Easy"},{"id":"d4","w":1,"p":"Arrays & Hashing","n":"Group Anagrams","d":"Medium"},{"id":"d5","w":1,"p":"Arrays & Hashing","n":"Top K Frequent Elements","d":"Medium"},{"id":"d6","w":1,"p":"Arrays & Hashing","n":"Product of Array Except Self","d":"Medium"},{"id":"d7","w":1,"p":"Arrays & Hashing","n":"Valid Sudoku","d":"Medium"},{"id":"d8","w":1,"p":"Arrays & Hashing","n":"Encode and Decode Strings","d":"Medium"},{"id":"d9","w":1,"p":"Arrays & Hashing","n":"Longest Consecutive Sequence","d":"Medium"},{"id":"d10","w":1,"p":"Two Pointers","n":"Valid Palindrome","d":"Easy"},{"id":"d11","w":1,"p":"Two Pointers","n":"Two Sum II (Sorted Input)","d":"Medium"},{"id":"d12","w":1,"p":"Two Pointers","n":"3Sum","d":"Medium"},{"id":"d13","w":1,"p":"Two Pointers","n":"Container With Most Water","d":"Medium"},{"id":"d14","w":1,"p":"Two Pointers","n":"Trapping Rain Water","d":"Hard"},{"id":"d15","w":2,"p":"Sliding Window","n":"Best Time to Buy and Sell Stock","d":"Easy"},{"id":"d16","w":2,"p":"Sliding Window","n":"Longest Substring Without Repeating Characters","d":"Medium"},{"id":"d17","w":2,"p":"Sliding Window","n":"Longest Repeating Character Replacement","d":"Medium"},{"id":"d18","w":2,"p":"Sliding Window","n":"Permutation in String","d":"Medium"},{"id":"d19","w":2,"p":"Sliding Window","n":"Minimum Window Substring","d":"Hard"},{"id":"d20","w":2,"p":"Sliding Window","n":"Sliding Window Maximum","d":"Hard"},{"id":"d21","w":2,"p":"Stack","n":"Valid Parentheses","d":"Easy"},{"id":"d22","w":2,"p":"Stack","n":"Min Stack","d":"Medium"},{"id":"d23","w":2,"p":"Stack","n":"Evaluate Reverse Polish Notation","d":"Medium"},{"id":"d24","w":2,"p":"Stack","n":"Generate Parentheses","d":"Medium"},{"id":"d25","w":2,"p":"Stack","n":"Daily Temperatures","d":"Medium"},{"id":"d26","w":2,"p":"Stack","n":"Car Fleet","d":"Medium"},{"id":"d27","w":2,"p":"Stack","n":"Largest Rectangle in Histogram","d":"Hard"},{"id":"d28","w":3,"p":"Binary Search","n":"Binary Search","d":"Easy"},{"id":"d29","w":3,"p":"Binary Search","n":"Search a 2D Matrix","d":"Medium"},{"id":"d30","w":3,"p":"Binary Search","n":"Koko Eating Bananas","d":"Medium"},{"id":"d31","w":3,"p":"Binary Search","n":"Find Minimum in Rotated Sorted Array","d":"Medium"},{"id":"d32","w":3,"p":"Binary Search","n":"Search in Rotated Sorted Array","d":"Medium"},{"id":"d33","w":3,"p":"Binary Search","n":"Time Based Key-Value Store","d":"Medium"},{"id":"d34","w":3,"p":"Binary Search","n":"Median of Two Sorted Arrays","d":"Hard"},{"id":"d35","w":3,"p":"Linked List","n":"Reverse Linked List","d":"Easy"},{"id":"d36","w":3,"p":"Linked List","n":"Merge Two Sorted Lists","d":"Easy"},{"id":"d37","w":3,"p":"Linked List","n":"Linked List Cycle","d":"Easy"},{"id":"d38","w":3,"p":"Linked List","n":"Reorder List","d":"Medium"},{"id":"d39","w":3,"p":"Linked List","n":"Remove Nth Node From End of List","d":"Medium"},{"id":"d40","w":3,"p":"Linked List","n":"Copy List With Random Pointer","d":"Medium"},{"id":"d41","w":3,"p":"Linked List","n":"Add Two Numbers","d":"Medium"},{"id":"d42","w":3,"p":"Linked List","n":"Find the Duplicate Number","d":"Medium"},{"id":"d43","w":3,"p":"Linked List","n":"LRU Cache","d":"Medium"},{"id":"d44","w":3,"p":"Linked List","n":"Merge K Sorted Lists","d":"Hard"},{"id":"d45","w":3,"p":"Linked List","n":"Reverse Nodes in k-Group","d":"Hard"},{"id":"d46","w":4,"p":"Trees","n":"Invert Binary Tree","d":"Easy"},{"id":"d47","w":4,"p":"Trees","n":"Maximum Depth of Binary Tree","d":"Easy"},{"id":"d48","w":4,"p":"Trees","n":"Diameter of Binary Tree","d":"Easy"},{"id":"d49","w":4,"p":"Trees","n":"Balanced Binary Tree","d":"Easy"},{"id":"d50","w":4,"p":"Trees","n":"Same Tree","d":"Easy"},{"id":"d51","w":4,"p":"Trees","n":"Subtree of Another Tree","d":"Easy"},{"id":"d52","w":4,"p":"Trees","n":"Lowest Common Ancestor of a BST","d":"Medium"},{"id":"d53","w":4,"p":"Trees","n":"Binary Tree Level Order Traversal","d":"Medium"},{"id":"d54","w":4,"p":"Trees","n":"Binary Tree Right Side View","d":"Medium"},{"id":"d55","w":4,"p":"Trees","n":"Count Good Nodes in Binary Tree","d":"Medium"},{"id":"d56","w":4,"p":"Trees","n":"Validate Binary Search Tree","d":"Medium"},{"id":"d57","w":4,"p":"Trees","n":"Kth Smallest Element in a BST","d":"Medium"},{"id":"d58","w":4,"p":"Trees","n":"Construct Binary Tree from Preorder and Inorder","d":"Medium"},{"id":"d59","w":4,"p":"Trees","n":"Binary Tree Maximum Path Sum","d":"Hard"},{"id":"d60","w":4,"p":"Trees","n":"Serialize and Deserialize Binary Tree","d":"Hard"},{"id":"d61","w":5,"p":"Tries","n":"Implement Trie (Prefix Tree)","d":"Medium"},{"id":"d62","w":5,"p":"Tries","n":"Design Add and Search Words Data Structure","d":"Medium"},{"id":"d63","w":5,"p":"Tries","n":"Word Search II","d":"Hard"},{"id":"d64","w":5,"p":"Heap / Priority Queue","n":"Kth Largest Element in a Stream","d":"Easy"},{"id":"d65","w":5,"p":"Heap / Priority Queue","n":"Last Stone Weight","d":"Easy"},{"id":"d66","w":5,"p":"Heap / Priority Queue","n":"K Closest Points to Origin","d":"Medium"},{"id":"d67","w":5,"p":"Heap / Priority Queue","n":"Kth Largest Element in an Array","d":"Medium"},{"id":"d68","w":5,"p":"Heap / Priority Queue","n":"Task Scheduler","d":"Medium"},{"id":"d69","w":5,"p":"Heap / Priority Queue","n":"Design Twitter","d":"Medium"},{"id":"d70","w":5,"p":"Heap / Priority Queue","n":"Find Median from Data Stream","d":"Hard"},{"id":"d71","w":6,"p":"Backtracking","n":"Subsets","d":"Medium"},{"id":"d72","w":6,"p":"Backtracking","n":"Combination Sum","d":"Medium"},{"id":"d73","w":6,"p":"Backtracking","n":"Permutations","d":"Medium"},{"id":"d74","w":6,"p":"Backtracking","n":"Subsets II","d":"Medium"},{"id":"d75","w":6,"p":"Backtracking","n":"Combination Sum II","d":"Medium"},{"id":"d76","w":6,"p":"Backtracking","n":"Word Search","d":"Medium"},{"id":"d77","w":6,"p":"Backtracking","n":"Palindrome Partitioning","d":"Medium"},{"id":"d78","w":6,"p":"Backtracking","n":"Letter Combinations of a Phone Number","d":"Medium"},{"id":"d79","w":6,"p":"Backtracking","n":"N-Queens","d":"Hard"},{"id":"d80","w":7,"p":"Graphs","n":"Number of Islands","d":"Medium"},{"id":"d81","w":7,"p":"Graphs","n":"Clone Graph","d":"Medium"},{"id":"d82","w":7,"p":"Graphs","n":"Max Area of Island","d":"Medium"},{"id":"d83","w":7,"p":"Graphs","n":"Pacific Atlantic Water Flow","d":"Medium"},{"id":"d84","w":7,"p":"Graphs","n":"Surrounded Regions","d":"Medium"},{"id":"d85","w":7,"p":"Graphs","n":"Rotting Oranges","d":"Medium"},{"id":"d86","w":7,"p":"Graphs","n":"Walls and Gates","d":"Medium"},{"id":"d87","w":7,"p":"Graphs","n":"Course Schedule","d":"Medium"},{"id":"d88","w":7,"p":"Graphs","n":"Course Schedule II","d":"Medium"},{"id":"d89","w":7,"p":"Graphs","n":"Redundant Connection","d":"Medium"},{"id":"d90","w":7,"p":"Graphs","n":"Number of Connected Components in Graph","d":"Medium"},{"id":"d91","w":7,"p":"Graphs","n":"Graph Valid Tree","d":"Medium"},{"id":"d92","w":7,"p":"Graphs","n":"Word Ladder","d":"Hard"},{"id":"d93","w":8,"p":"Advanced Graphs","n":"Reconstruct Itinerary","d":"Hard"},{"id":"d94","w":8,"p":"Advanced Graphs","n":"Min Cost to Connect All Points","d":"Medium"},{"id":"d95","w":8,"p":"Advanced Graphs","n":"Network Delay Time","d":"Medium"},{"id":"d96","w":8,"p":"Advanced Graphs","n":"Swim in Rising Water","d":"Hard"},{"id":"d97","w":8,"p":"Advanced Graphs","n":"Alien Dictionary","d":"Hard"},{"id":"d98","w":8,"p":"Advanced Graphs","n":"Cheapest Flights Within K Stops","d":"Medium"},{"id":"d99","w":8,"p":"1-D DP","n":"Climbing Stairs","d":"Easy"},{"id":"d100","w":8,"p":"1-D DP","n":"Min Cost Climbing Stairs","d":"Easy"},{"id":"d101","w":8,"p":"1-D DP","n":"House Robber","d":"Medium"},{"id":"d102","w":8,"p":"1-D DP","n":"House Robber II","d":"Medium"},{"id":"d103","w":8,"p":"1-D DP","n":"Longest Palindromic Substring","d":"Medium"},{"id":"d104","w":8,"p":"1-D DP","n":"Palindromic Substrings","d":"Medium"},{"id":"d105","w":9,"p":"1-D DP","n":"Decode Ways","d":"Medium"},{"id":"d106","w":9,"p":"1-D DP","n":"Coin Change","d":"Medium"},{"id":"d107","w":9,"p":"1-D DP","n":"Maximum Product Subarray","d":"Medium"},{"id":"d108","w":9,"p":"1-D DP","n":"Word Break","d":"Medium"},{"id":"d109","w":9,"p":"1-D DP","n":"Longest Increasing Subsequence","d":"Medium"},{"id":"d110","w":9,"p":"1-D DP","n":"Partition Equal Subset Sum","d":"Medium"},{"id":"d111","w":9,"p":"2-D DP","n":"Unique Paths","d":"Medium"},{"id":"d112","w":9,"p":"2-D DP","n":"Longest Common Subsequence","d":"Medium"},{"id":"d113","w":9,"p":"2-D DP","n":"Best Time to Buy/Sell Stock with Cooldown","d":"Medium"},{"id":"d114","w":9,"p":"2-D DP","n":"Coin Change II","d":"Medium"},{"id":"d115","w":9,"p":"2-D DP","n":"Target Sum","d":"Medium"},{"id":"d116","w":9,"p":"2-D DP","n":"Interleaving String","d":"Medium"},{"id":"d117","w":9,"p":"2-D DP","n":"Longest Increasing Path in a Matrix","d":"Hard"},{"id":"d118","w":9,"p":"2-D DP","n":"Distinct Subsequences","d":"Hard"},{"id":"d119","w":9,"p":"2-D DP","n":"Edit Distance","d":"Medium"},{"id":"d120","w":10,"p":"Intervals","n":"Insert Interval","d":"Medium"},{"id":"d121","w":10,"p":"Intervals","n":"Merge Intervals","d":"Medium"},{"id":"d122","w":10,"p":"Intervals","n":"Non-overlapping Intervals","d":"Medium"},{"id":"d123","w":10,"p":"Intervals","n":"Meeting Rooms","d":"Easy"},{"id":"d124","w":10,"p":"Intervals","n":"Meeting Rooms II","d":"Medium"},{"id":"d125","w":10,"p":"Intervals","n":"Minimum Interval to Include Each Query","d":"Hard"},{"id":"d126","w":10,"p":"Greedy","n":"Maximum Subarray","d":"Medium"},{"id":"d127","w":10,"p":"Greedy","n":"Jump Game","d":"Medium"},{"id":"d128","w":10,"p":"Greedy","n":"Jump Game II","d":"Medium"},{"id":"d129","w":10,"p":"Greedy","n":"Gas Station","d":"Medium"},{"id":"d130","w":10,"p":"Greedy","n":"Hand of Straights","d":"Medium"},{"id":"d131","w":10,"p":"Greedy","n":"Partition Labels","d":"Medium"},{"id":"d132","w":10,"p":"Greedy","n":"Valid Parenthesis String","d":"Medium"},{"id":"d133","w":10,"p":"Bit Manipulation","n":"Single Number","d":"Easy"},{"id":"d134","w":10,"p":"Bit Manipulation","n":"Number of 1 Bits","d":"Easy"},{"id":"d135","w":10,"p":"Bit Manipulation","n":"Counting Bits","d":"Easy"},{"id":"d136","w":10,"p":"Bit Manipulation","n":"Reverse Bits","d":"Easy"},{"id":"d137","w":10,"p":"Bit Manipulation","n":"Missing Number","d":"Easy"},{"id":"d138","w":10,"p":"Bit Manipulation","n":"Sum of Two Integers","d":"Medium"},{"id":"d139","w":10,"p":"Math & Geometry","n":"Rotate Image","d":"Medium"},{"id":"d140","w":10,"p":"Math & Geometry","n":"Spiral Matrix","d":"Medium"},{"id":"d141","w":10,"p":"Math & Geometry","n":"Set Matrix Zeroes","d":"Medium"},{"id":"d142","w":10,"p":"Math & Geometry","n":"Happy Number","d":"Easy"},{"id":"d143","w":10,"p":"Math & Geometry","n":"Plus One","d":"Easy"},{"id":"d144","w":10,"p":"Math & Geometry","n":"Pow(x, n)","d":"Medium"},{"id":"d145","w":10,"p":"Math & Geometry","n":"Multiply Strings","d":"Medium"},{"id":"d146","w":10,"p":"Math & Geometry","n":"Detect Squares","d":"Medium"}],"sysd":[{"id":"s1","w":1,"n":"Scaling fundamentals (Alex Xu Ch.1-2)","hint":"Vertical vs horizontal, load balancers, replication, caching, CDN."},{"id":"s2","w":2,"n":"Design a Rate Limiter","hint":"Token bucket vs leaky bucket, distributed counters, Redis. Classic warm-up."},{"id":"s3","w":3,"n":"Design a Key-Value Store","hint":"Consistent hashing, replication, quorum, CAP tradeoffs."},{"id":"s4","w":4,"n":"Design a Unique ID Generator","hint":"Snowflake, clock skew, monotonicity at scale."},{"id":"s5","w":5,"n":"Design a Notification System","hint":"Fan-out, queues, retries, dedupe, delivery guarantees."},{"id":"s6","w":6,"n":"Design a Metrics / Monitoring Pipeline","hint":"YOUR SHOWCASE — ties to Polaris. Time-series ingestion, rollups, retention."},{"id":"s7","w":7,"n":"Design a Distributed Message Queue","hint":"Kafka-style: partitions, offsets, consumer groups, ordering."},{"id":"s8","w":8,"n":"Design a URL Shortener","hint":"Hashing, collisions, read-heavy caching, analytics."},{"id":"s9","w":8,"n":"Design a News Feed","hint":"Fan-out on write vs read, ranking, pagination."},{"id":"s10","w":9,"n":"Design a Chat System","hint":"WebSockets, presence, message ordering, offline delivery."},{"id":"s11","w":9,"n":"Design an IoT Telemetry Platform","hint":"YOUR DOMAIN — device ingest, backpressure, time-series storage, FOTA."},{"id":"s12","w":10,"n":"Design a Web Crawler","hint":"Politeness, dedupe, frontier queue, distributed workers."},{"id":"s13","w":10,"n":"Design Search Autocomplete","hint":"Trie at scale, prefix caching, ranking."},{"id":"s14","w":11,"n":"Design a Payment System","hint":"Idempotency, ledger, reconciliation, exactly-once semantics."},{"id":"s15","w":11,"n":"Design a Multi-Tenant SaaS Platform","hint":"YOUR EXPERIENCE — isolation models, per-tenant DB, noisy neighbours."},{"id":"s16","w":12,"n":"Design a Video Streaming Service","hint":"Chunking, adaptive bitrate, CDN, transcoding pipeline."}],"plan":[{"w":1,"theme":"Arrays, Hashing & Two Pointers","goal":"Rebuild the daily habit. Patterns > count.","tasks":[{"id":"p1-0","t":"Add real GitHub + LinkedIn URLs to resume"},{"id":"p1-1","t":"Build target list: 15 tier-1.5 + 5 FAANG"},{"id":"p1-2","t":"Write pattern template notes in your own words"},{"id":"p1-3","t":"Draft STAR story #1: TimescaleDB migration"}]},{"w":2,"theme":"Sliding Window & Stacks","goal":"Two new patterns. Redo any Week-1 miss.","tasks":[{"id":"p2-0","t":"Redo 3 problems you failed in Week 1, from memory"},{"id":"p2-1","t":"Draft STAR story #2: Auth outage RCA"},{"id":"p2-2","t":"List 1 warm referral contact per target company"}]},{"w":3,"theme":"Binary Search & Linked Lists","goal":"Precision patterns. Watch edge cases.","tasks":[{"id":"p3-0","t":"Nail LRU Cache cold — tier-1.5 favourite"},{"id":"p3-1","t":"Draft STAR story #3: OOM EC2 incident"},{"id":"p3-2","t":"Send first 3 referral messages (practice-tier companies)"}]},{"w":4,"theme":"Trees (BFS/DFS)","goal":"Trees are ~20% of interviews.","tasks":[{"id":"p4-0","t":"Re-solve 4 tree problems from memory, 20 min each"},{"id":"p4-1","t":"Refine STAR stories 1-3 to under 2 min, say out loud"},{"id":"p4-2","t":"MILESTONE: ~50 problems. Apply to 3 practice-tier roles"}]},{"w":5,"theme":"Tries & Heaps","goal":"Pattern-depth phase begins.","tasks":[{"id":"p5-0","t":"Understand Find Median from Data Stream fully"},{"id":"p5-1","t":"Draft STAR story #4: leading the 7-person platform team"},{"id":"p5-2","t":"Follow up on Week-3/4 referrals; log responses"}]},{"w":6,"theme":"Backtracking","goal":"Recursion under pressure.","tasks":[{"id":"p6-0","t":"Write the universal backtracking template from memory"},{"id":"p6-1","t":"Mock behavioural round: run all 4 stories"},{"id":"p6-2","t":"Apply to 3 more mid-tier targets"}]},{"w":7,"theme":"Graphs I","goal":"Highest-value pattern for scale roles.","tasks":[{"id":"p7-0","t":"Master BFS + DFS graph templates cold"},{"id":"p7-1","t":"Rehearse defending each resume metric for 10 min"},{"id":"p7-2","t":"First real mock interview (DSA focus)"}]},{"w":8,"theme":"Graphs II & Intro DP","goal":"Advanced graphs + gentle DP start.","tasks":[{"id":"p8-0","t":"Write topological sort template from memory"},{"id":"p8-1","t":"Draft STAR story #5: multi-tenancy disagreement"},{"id":"p8-2","t":"MILESTONE: ~90 problems. Start applying to TOP choices"}]},{"w":9,"theme":"Dynamic Programming (core)","goal":"Recognise the 6 common DP shapes.","tasks":[{"id":"p9-0","t":"Mock system design interview, full 45 min"},{"id":"p9-1","t":"Full behavioural mock: all 5 stories, cold"},{"id":"p9-2","t":"Prep company-specific for live interviews"}]},{"w":10,"theme":"Greedy, Intervals & Bit Manipulation","goal":"Cover remaining categories.","tasks":[{"id":"p10-0","t":"Re-do your weakest past system design"},{"id":"p10-1","t":"Full mock loop: DSA + design + behavioural in one sitting"}]},{"w":11,"theme":"Weak-spot Blitz + Company Prep","goal":"Stop learning new. Reinforce.","tasks":[{"id":"p11-0","t":"Re-solve your 15 most-failed problems, timed"},{"id":"p11-1","t":"Do 2 company-tagged problem sets"},{"id":"p11-2","t":"Speed drill: 3 easy-medium in 60 min"},{"id":"p11-3","t":"Prepare 5 smart questions to ask interviewers"}]},{"w":12,"theme":"Simulate & Convert","goal":"Peak sharpness. Convert to offers.","tasks":[{"id":"p12-0","t":"2 full timed mock interviews (45 min each)"},{"id":"p12-1","t":"Review all pattern-template notes end to end"},{"id":"p12-2","t":"Rehearse salary negotiation: pushing 30 to 40"},{"id":"p12-3","t":"Negotiate every offer. Never accept the first number."}]}],"schedule":{"Mon":[{"id":"sc1","time":"06:45 - 07:30","act":"Wake + get ready","cat":"life"},{"id":"sc2","time":"07:30 - 09:00","act":"DSA — 2 problems (fresh mind, highest priority)","cat":"dsa"},{"id":"sc3","time":"09:00 - 10:00","act":"Gym","cat":"gym"},{"id":"sc4","time":"10:00 - 11:00","act":"Breakfast + commute","cat":"life"},{"id":"sc5","time":"11:00 - 20:00","act":"Office — Polaris","cat":"work"},{"id":"sc6","time":"20:00 - 21:00","act":"Dinner + wind down","cat":"life"},{"id":"sc7","time":"21:00 - 22:00","act":"System design OR project (CallSensei / Build With Us)","cat":"sd"},{"id":"sc8","time":"22:00 - 22:30","act":"Journal + plan tomorrow","cat":"journal"}],"Tue":[{"id":"sc9","time":"06:45 - 07:30","act":"Wake + get ready","cat":"life"},{"id":"sc10","time":"07:30 - 09:00","act":"DSA — 2 problems (fresh mind, highest priority)","cat":"dsa"},{"id":"sc11","time":"09:00 - 10:00","act":"Gym","cat":"gym"},{"id":"sc12","time":"10:00 - 11:00","act":"Breakfast + commute","cat":"life"},{"id":"sc13","time":"11:00 - 20:00","act":"Office — Polaris","cat":"work"},{"id":"sc14","time":"20:00 - 21:00","act":"Dinner + wind down","cat":"life"},{"id":"sc15","time":"21:00 - 22:00","act":"System design OR project (CallSensei / Build With Us)","cat":"sd"},{"id":"sc16","time":"22:00 - 22:30","act":"Journal + plan tomorrow","cat":"journal"}],"Wed":[{"id":"sc17","time":"06:45 - 07:30","act":"Wake + get ready","cat":"life"},{"id":"sc18","time":"07:30 - 09:00","act":"DSA — 2 problems (fresh mind, highest priority)","cat":"dsa"},{"id":"sc19","time":"09:00 - 10:00","act":"Gym","cat":"gym"},{"id":"sc20","time":"10:00 - 11:00","act":"Breakfast + commute","cat":"life"},{"id":"sc21","time":"11:00 - 20:00","act":"Office — Polaris","cat":"work"},{"id":"sc22","time":"20:00 - 21:00","act":"Dinner + wind down","cat":"life"},{"id":"sc23","time":"21:00 - 22:00","act":"System design OR project (CallSensei / Build With Us)","cat":"sd"},{"id":"sc24","time":"22:00 - 22:30","act":"Journal + plan tomorrow","cat":"journal"}],"Thu":[{"id":"sc25","time":"06:45 - 07:30","act":"Wake + get ready","cat":"life"},{"id":"sc26","time":"07:30 - 09:00","act":"DSA — 2 problems (fresh mind, highest priority)","cat":"dsa"},{"id":"sc27","time":"09:00 - 10:00","act":"Gym","cat":"gym"},{"id":"sc28","time":"10:00 - 11:00","act":"Breakfast + commute","cat":"life"},{"id":"sc29","time":"11:00 - 20:00","act":"Office — Polaris","cat":"work"},{"id":"sc30","time":"20:00 - 21:00","act":"Dinner + wind down","cat":"life"},{"id":"sc31","time":"21:00 - 22:00","act":"System design OR project (CallSensei / Build With Us)","cat":"sd"},{"id":"sc32","time":"22:00 - 22:30","act":"Journal + plan tomorrow","cat":"journal"}],"Fri":[{"id":"sc33","time":"06:45 - 07:30","act":"Wake + get ready","cat":"life"},{"id":"sc34","time":"07:30 - 09:00","act":"DSA — 2 problems (fresh mind, highest priority)","cat":"dsa"},{"id":"sc35","time":"09:00 - 10:00","act":"Gym","cat":"gym"},{"id":"sc36","time":"10:00 - 11:00","act":"Breakfast + commute","cat":"life"},{"id":"sc37","time":"11:00 - 20:00","act":"Office — Polaris","cat":"work"},{"id":"sc38","time":"20:00 - 21:00","act":"Dinner + wind down","cat":"life"},{"id":"sc39","time":"21:00 - 22:00","act":"System design OR project (CallSensei / Build With Us)","cat":"sd"},{"id":"sc40","time":"22:00 - 22:30","act":"Journal + plan tomorrow","cat":"journal"}],"Sat":[{"id":"sc41","time":"08:00 - 09:00","act":"Gym","cat":"gym"},{"id":"sc42","time":"09:30 - 12:00","act":"DSA deep block — 4-5 problems + revision","cat":"dsa"},{"id":"sc43","time":"14:00 - 16:00","act":"System design practice (write it out, not just read)","cat":"sd"},{"id":"sc44","time":"16:00 - 18:00","act":"Project work / applications + referral messages","cat":"apply"},{"id":"sc45","time":"21:00 - 21:30","act":"Weekly review: what slipped, what to fix","cat":"journal"}],"Sun":[{"id":"sc46","time":"09:00 - 11:00","act":"Mock interview or timed problem set","cat":"dsa"},{"id":"sc47","time":"11:00 - 12:00","act":"Behavioural story rehearsal (out loud, recorded)","cat":"behav"},{"id":"sc48","time":"15:00 - 17:00","act":"Revision: re-solve failed problems from memory","cat":"dsa"},{"id":"sc49","time":"17:00 - 18:00","act":"Plan next week + update tracker","cat":"journal"},{"id":"sc50","time":"18:00 - 22:00","act":"Rest — protect this, burnout kills consistency","cat":"life"}]},"companies":[{"n":"Walmart Global Tech","cat":"GCC Retail","band":"32–48","score":5,"why":"Huge hiring, scale problems fit, notably non-pedigree friendly. Top pick."},{"n":"Flipkart","cat":"E-commerce","band":"33–45","score":4,"why":"SDE2 avg ~40L. Scale problems map to your pipeline. Referral-friendly, high volume."},{"n":"Meesho","cat":"E-commerce","band":"32–48","score":4,"why":"Scaling hard, hires backend heavily, values distributed systems."},{"n":"Myntra","cat":"E-commerce","band":"30–42","score":4,"why":"Flipkart-group, high-scale commerce, good backend hiring."},{"n":"Zepto","cat":"E-commerce","band":"34–52","score":4,"why":"Hyper-growth q-commerce, aggressive hiring, real-time systems fit."},{"n":"Blinkit","cat":"Food/Delivery","band":"32–46","score":4,"why":"Q-commerce real-time, hiring hard (Eternal-owned)."},{"n":"Instamart (Swiggy)","cat":"Food/Delivery","band":"33–48","score":4,"why":"Q-commerce real-time systems."},{"n":"Swiggy","cat":"Food/Delivery","band":"33–48","score":4,"why":"Real-time logistics at scale = strong fit. High backend hiring."},{"n":"Zomato/Eternal","cat":"Food/Delivery","band":"32–46","score":4,"why":"Scale + real-time, active backend hiring."},{"n":"American Express","cat":"GCC Finance","band":"30–45","score":4,"why":"Large GCC, backend hiring, reasonable bar."},{"n":"Barclays","cat":"GCC Finance","band":"28–42","score":4,"why":"Large GCC, approachable."},{"n":"Citi","cat":"GCC Finance","band":"28–42","score":4,"why":"Big GCC, volume hiring."},{"n":"Deutsche Bank","cat":"GCC Finance","band":"28–42","score":4,"why":"Big tech GCC, high volume hiring."},{"n":"Goldman Sachs (GS)","cat":"GCC Finance","band":"35–55","score":4,"why":"Huge Bengaluru/Hyd hiring, values system design over pedigree. Strong play."},{"n":"HSBC Technology","cat":"GCC Finance","band":"26–40","score":4,"why":"High-volume GCC hiring."},{"n":"JPMorgan Chase","cat":"GCC Finance","band":"30–48","score":4,"why":"Big GCC, high volume, distributed systems roles."},{"n":"Standard Chartered","cat":"GCC Finance","band":"26–40","score":4,"why":"Large GCC, approachable bar."},{"n":"Wells Fargo","cat":"GCC Finance","band":"30–45","score":4,"why":"Large GCC, steady backend hiring, approachable bar."},{"n":"Lowe's (GCC)","cat":"GCC Retail","band":"28–42","score":4,"why":"Growing GCC, steady hiring."},{"n":"Target (GCC)","cat":"GCC Retail","band":"30–45","score":4,"why":"Large India center, backend hiring, approachable."},{"n":"Oracle (OCI)","cat":"GCC Tech","band":"28–45","score":4,"why":"Cloud infra hiring, large volume."},{"n":"SAP Labs","cat":"GCC Tech","band":"26–42","score":4,"why":"You have SAP/OData experience = direct edge. High volume."},{"n":"Angel One","cat":"Indian Fintech","band":"28–40","score":4,"why":"Scaling trading infra, hires backend at your band. Approachable."},{"n":"Groww","cat":"Indian Fintech","band":"32–48","score":4,"why":"Fast-growing, hiring heavily, values scale/reliability. Solid fit."},{"n":"Navi","cat":"Indian Fintech","band":"30–45","score":4,"why":"Aggressive hiring, backend-heavy, less pedigree-strict."},{"n":"Paytm","cat":"Indian Fintech","band":"28–42","score":4,"why":"High volume hiring, less pedigree-strict. Good practice-tier + real shot."},{"n":"PhonePe","cat":"Indian Fintech","band":"35–50","score":4,"why":"High-throughput payments infra. Strong backend hiring. Scale story fits well."},{"n":"Razorpay","cat":"Indian Fintech","band":"34–45","score":4,"why":"Fintech reliability = your language. Senior SE ~40L. Referral-friendly. Apply at Senior level."},{"n":"Freshworks","cat":"Indian SaaS","band":"28–42","score":4,"why":"Multi-tenant SaaS = direct fit. Good hiring, reasonable bar."},{"n":"Ather Energy","cat":"Mobility/IoT","band":"26–40","score":4,"why":"IoT/connected-vehicle = your exact domain. Strong narrative fit."},{"n":"Turing","cat":"Remote/Intl","band":"30–50","score":4,"why":"Remote marketplace, skills-screen not pedigree. Pass their test = in."},{"n":"Delhivery","cat":"Startup","band":"28–42","score":4,"why":"Logistics scale infra = strong fit."},{"n":"Porter","cat":"Startup","band":"26–40","score":4,"why":"Logistics real-time systems = fit, hiring hard."},{"n":"Josh/Dailyhunt","cat":"Consumer","band":"28–42","score":3,"why":"Content scale, feed infra."},{"n":"Sharechat/Mohalla","cat":"Consumer","band":"30–45","score":3,"why":"Social scale, feed systems. Fit but variable hiring."},{"n":"Cropin/AgriTech","cat":"Deep-tech/IoT","band":"22–34","score":3,"why":"IoT sensor data pipelines, domain-adjacent."},{"n":"Log9/battery-tech","cat":"Deep-tech/IoT","band":"24–36","score":3,"why":"Energy/IoT domain match."},{"n":"Stellapps","cat":"Deep-tech/IoT","band":"20–32","score":3,"why":"Dairy IoT/telemetry — very close to metering domain."},{"n":"BigBasket","cat":"E-commerce","band":"26–38","score":3,"why":"Grocery logistics scale. Moderate."},{"n":"Lenskart","cat":"E-commerce","band":"26–38","score":3,"why":"Omnichannel commerce, scaling tech."},{"n":"Nykaa","cat":"E-commerce","band":"26–38","score":3,"why":"Commerce scale, moderate hiring."},{"n":"PhysicsWallah","cat":"EdTech","band":"26–38","score":3,"why":"Growing EdTech, backend hiring."},{"n":"Unacademy","cat":"EdTech","band":"26–38","score":3,"why":"EdTech scale, moderate hiring in 2026."},{"n":"upGrad","cat":"EdTech","band":"24–35","score":3,"why":"EdTech, steady hiring."},{"n":"Amazon","cat":"FAANG","band":"38–58","score":3,"why":"Best FAANG entry — high volume, least pedigree-driven. Grind DSA first."},{"n":"Microsoft","cat":"FAANG","band":"40–60","score":3,"why":"SDE-2 avg ~37L, strong offers cross 40. Referral + DSA needed."},{"n":"Media.net","cat":"GCC AdTech","band":"30–46","score":3,"why":"Ad infra at scale, backend-heavy."},{"n":"Arcesium","cat":"GCC Finance","band":"35–52","score":3,"why":"DE-Shaw spinoff, strong bar, good comp."},{"n":"Mastercard","cat":"GCC Finance","band":"35–52","score":3,"why":"Payments scale fit."},{"n":"Morgan Stanley","cat":"GCC Finance","band":"32–50","score":3,"why":"Strong GCC, moderate bar."},{"n":"UBS","cat":"GCC Finance","band":"28–42","score":3,"why":"GCC, steady hiring."},{"n":"Visa","cat":"GCC Finance","band":"35–52","score":3,"why":"Payments infra = fit. Selective but volume helps."},{"n":"PayPal","cat":"GCC Fintech","band":"34–50","score":3,"why":"Payments fit, strong GCC."},{"n":"Wise (TransferWise)","cat":"GCC Fintech","band":"35–52","score":3,"why":"Payments infra fit."},{"n":"Sprinklr (GCC)","cat":"GCC SaaS","band":"30–45","score":3,"why":"Enterprise SaaS scale."},{"n":"Adobe","cat":"GCC Tech","band":"34–52","score":3,"why":"Large GCC, backend roles."},{"n":"Akamai","cat":"GCC Tech","band":"30–46","score":3,"why":"Edge/CDN infra, distributed systems fit."},{"n":"Atlassian","cat":"GCC Tech","band":"38–58","score":3,"why":"Strong eng bar, excellent comp. Stretch-ish, worth trying."},{"n":"Cisco","cat":"GCC Tech","band":"28–44","score":3,"why":"Networking + backend, large GCC."},{"n":"Intuit","cat":"GCC Tech","band":"34–52","score":3,"why":"Fintech-adjacent SaaS, good bar."},{"n":"MongoDB","cat":"GCC Tech","band":"35–52","score":3,"why":"DB infra, backend roles."},{"n":"Nutanix","cat":"GCC Tech","band":"32–48","score":3,"why":"Infra/cloud, distributed systems fit."},{"n":"Qualcomm","cat":"GCC Tech","band":"28–44","score":3,"why":"More embedded, but backend platform roles exist."},{"n":"Salesforce","cat":"GCC Tech","band":"34–52","score":3,"why":"Multi-tenant SaaS = fit. Large GCC."},{"n":"ServiceNow","cat":"GCC Tech","band":"34–52","score":3,"why":"Enterprise SaaS, scaling GCC."},{"n":"Uber (India GCC)","cat":"GCC Tech","band":"38–58","score":3,"why":"Real-time systems = great fit, high DSA bar."},{"n":"VMware/Broadcom","cat":"GCC Tech","band":"30–46","score":3,"why":"Infra-heavy, moderate hiring post-merger."},{"n":"Agoda","cat":"GCC Travel","band":"34–50","score":3,"why":"High-scale travel, strong eng."},{"n":"Booking.com","cat":"GCC Travel","band":"35–52","score":3,"why":"Scale travel infra, strong bar."},{"n":"Expedia","cat":"GCC Travel","band":"32–48","score":3,"why":"Travel scale, backend roles."},{"n":"Dream11","cat":"Gaming/Consumer","band":"35–55","score":3,"why":"Massive concurrency at peak = great story fit, but high bar."},{"n":"Games24x7","cat":"Gaming/Consumer","band":"30–45","score":3,"why":"Real-money gaming, scale focus."},{"n":"MPL","cat":"Gaming/Consumer","band":"28–42","score":3,"why":"Gaming platform, backend hiring."},{"n":"BharatPe","cat":"Indian Fintech","band":"28–42","score":3,"why":"Merchant payments, backend hiring."},{"n":"CoinDCX","cat":"Indian Fintech","band":"30–45","score":3,"why":"Crypto exchange, scale + reliability focus."},{"n":"Cred","cat":"Indian Fintech","band":"35–55","score":3,"why":"Premium bar, quality-obsessed. Great if you clear DSA. Referral strongly helps."},{"n":"Jupiter","cat":"Indian Fintech","band":"28–40","score":3,"why":"Neobank, moderate hiring. Fintech reliability fit."},{"n":"Perfios","cat":"Indian Fintech","band":"26–38","score":3,"why":"Fintech data infra, steady hiring."},{"n":"Pine Labs","cat":"Indian Fintech","band":"28–42","score":3,"why":"Payments infra, scaling engineering."},{"n":"Zeta","cat":"Indian Fintech","band":"32–48","score":3,"why":"Banking-tech infra, distributed systems fit."},{"n":"slice","cat":"Indian Fintech","band":"28–42","score":3,"why":"Fintech, moderate volume. Backend-heavy."},{"n":"BrowserStack","cat":"Indian SaaS","band":"35–52","score":3,"why":"Infra-heavy SaaS, strong eng bar."},{"n":"Chargebee","cat":"Indian SaaS","band":"30–45","score":3,"why":"Billing SaaS, multi-tenant fit."},{"n":"CleverTap","cat":"Indian SaaS","band":"28–42","score":3,"why":"Event-driven analytics = pipeline fit."},{"n":"Darwinbox","cat":"Indian SaaS","band":"26–40","score":3,"why":"HR SaaS, multi-tenant."},{"n":"Gupshup","cat":"Indian SaaS","band":"28–42","score":3,"why":"Messaging infra at scale, API-heavy fit."},{"n":"Hasura","cat":"Indian SaaS","band":"32–48","score":3,"why":"Backend/GraphQL infra, small strong team."},{"n":"Icertis","cat":"Indian SaaS","band":"26–40","score":3,"why":"Enterprise SaaS, steady hiring."},{"n":"MoEngage","cat":"Indian SaaS","band":"28–42","score":3,"why":"MarTech, event pipelines fit your work."},{"n":"Postman","cat":"Indian SaaS","band":"35–55","score":3,"why":"API-first, premium bar, strong fit with your API work."},{"n":"Sprinklr","cat":"Indian SaaS","band":"30–45","score":3,"why":"Enterprise SaaS at scale, GCC-like."},{"n":"Whatfix","cat":"Indian SaaS","band":"26–40","score":3,"why":"SaaS scaling, backend hiring."},{"n":"Zluri","cat":"Indian SaaS","band":"26–40","score":3,"why":"SaaS mgmt, backend hiring."},{"n":"Zoho","cat":"Indian SaaS","band":"22–34","score":3,"why":"Huge hiring volume, non-pedigree friendly, but comp below your target."},{"n":"Hotstar/JioCinema","cat":"Media","band":"35–55","score":3,"why":"Streaming at extreme scale. High bar, strong fit if you clear it."},{"n":"Bounce/Yulu","cat":"Mobility/IoT","band":"24–36","score":3,"why":"Fleet IoT telemetry, direct adjacency."},{"n":"Ola Electric","cat":"Mobility/IoT","band":"28–42","score":3,"why":"EV + IoT telemetry, backend hiring. Domain-adjacent."},{"n":"Andela","cat":"Remote/Intl","band":"26–45","score":3,"why":"Remote talent network, merit-based."},{"n":"Crossover","cat":"Remote/Intl","band":"25–45","score":3,"why":"Remote, high-volume screening, merit-based."},{"n":"Deel (eng)","cat":"Remote/Intl","band":"35–55","score":3,"why":"Remote-first, hiring backend globally."},{"n":"Lemon.io","cat":"Remote/Intl","band":"25–45","score":3,"why":"Remote dev marketplace, skills-based."},{"n":"Toptal","cat":"Remote/Intl","band":"30–55","score":3,"why":"Vetted remote network, tough screen but merit-based."},{"n":"Bizongo","cat":"Startup","band":"24–38","score":3,"why":"B2B commerce, backend."},{"n":"Cars24","cat":"Startup","band":"28–42","score":3,"why":"Auto marketplace scale, hiring."},{"n":"Cure.fit","cat":"Startup","band":"24–38","score":3,"why":"Health/fitness tech — your Fit App domain overlaps."},{"n":"Fi Money","cat":"Startup","band":"28–42","score":3,"why":"Neobank, backend-heavy."},{"n":"HealthifyMe","cat":"Startup","band":"24–38","score":3,"why":"Health-tech, backend + your ex-fitness domain fit."},{"n":"Juspay","cat":"Startup","band":"30–46","score":3,"why":"Payments infra, strong backend eng."},{"n":"KhataBook/OkCredit","cat":"Startup","band":"24–38","score":3,"why":"SMB fintech, backend hiring."},{"n":"Khatabook","cat":"Startup","band":"24–38","score":3,"why":"SMB SaaS, backend."},{"n":"Locus.sh","cat":"Startup","band":"26–40","score":3,"why":"Logistics optimization, systems fit."},{"n":"M2P Fintech","cat":"Startup","band":"26–40","score":3,"why":"Fintech infra, API-heavy fit."},{"n":"Onsurity","cat":"Startup","band":"22–36","score":3,"why":"InsurTech, backend hiring."},{"n":"Plum","cat":"Startup","band":"24–38","score":3,"why":"InsurTech, scaling."},{"n":"Practo","cat":"Startup","band":"24–38","score":3,"why":"Health-tech platform, backend hiring."},{"n":"Rebel Foods","cat":"Startup","band":"26–40","score":3,"why":"Cloud-kitchen tech at scale."},{"n":"Refyne","cat":"Startup","band":"24–38","score":3,"why":"Fintech, growing."},{"n":"Rippling (India)","cat":"Startup","band":"35–55","score":3,"why":"Scaling fast in India, strong backend hiring."},{"n":"Setu","cat":"Startup","band":"28–42","score":3,"why":"Fintech infra/APIs, direct fit."},{"n":"Shiprocket","cat":"Startup","band":"24–38","score":3,"why":"Logistics SaaS, backend hiring."},{"n":"Spinny","cat":"Startup","band":"26–40","score":3,"why":"Used-car platform, backend at scale."},{"n":"Udaan","cat":"Startup","band":"26–42","score":3,"why":"B2B commerce scale."},{"n":"Uni/fintech startups","cat":"Startup","band":"26–42","score":3,"why":"Series B-D fintech, aggressive hiring."},{"n":"Apple","cat":"FAANG","band":"40–65","score":2,"why":"Selective India hiring. Stretch."},{"n":"Google","cat":"FAANG","band":"45–70","score":2,"why":"High bar, near-zero cold. Referral essential. Weeks 9-12 target."},{"n":"LinkedIn","cat":"FAANG","band":"40–60","score":2,"why":"Strong bar, limited India backend hiring."},{"n":"Meta","cat":"FAANG","band":"50–80","score":2,"why":"Very high bar, small India footprint. Stretch."},{"n":"Nvidia","cat":"FAANG","band":"40–65","score":2,"why":"Mostly ML/systems, high bar."},{"n":"DE Shaw","cat":"GCC Finance","band":"40–70","score":2,"why":"Elite quant, very high bar. Stretch."},{"n":"Optiver/Quant","cat":"GCC Finance","band":"45–80","score":2,"why":"Trading, extreme bar. Stretch only."},{"n":"Coinbase","cat":"GCC Fintech","band":"40–65","score":2,"why":"High bar crypto, stretch."},{"n":"Stripe","cat":"GCC Fintech","band":"45–70","score":2,"why":"Elite bar, exceptional comp. Stretch."},{"n":"Cloudflare","cat":"GCC Tech","band":"38–56","score":2,"why":"Infra, high bar, small India team."},{"n":"Confluent","cat":"GCC Tech","band":"40–60","score":2,"why":"Kafka's company — fit if you truly know Kafka. High bar."},{"n":"Databricks","cat":"GCC Tech","band":"45–70","score":2,"why":"Elite data infra bar. Stretch."},{"n":"Rubrik","cat":"GCC Tech","band":"38–58","score":2,"why":"Data infra, high bar. Stretch."},{"n":"Zerodha","cat":"Indian Fintech","band":"30–45","score":2,"why":"Tiny team, very selective, rarely hires. Low volume = low odds despite fit."},{"n":"Automattic","cat":"Remote/Intl","band":"35–55","score":2,"why":"Remote, unique hiring process."},{"n":"GitLab","cat":"Remote/Intl","band":"38–60","score":2,"why":"All-remote, high bar but merit-based."},{"n":"Railway/Render","cat":"Remote/Intl","band":"30–50","score":2,"why":"Infra startups, remote, small."},{"n":"Supabase","cat":"Remote/Intl","band":"35–55","score":2,"why":"Remote, Postgres-heavy = your fit, small team."},{"n":"Vercel","cat":"Remote/Intl","band":"40–65","score":2,"why":"Remote, high bar, JS-heavy."},{"n":"Zapier","cat":"Remote/Intl","band":"35–55","score":2,"why":"Remote, selective."},{"n":"Netflix","cat":"FAANG","band":"60–100","score":1,"why":"Tiny India presence, elite bar. Aspirational only."}]};
+</script>
+<script>
+/* ══════════ storage ══════════ */
+const KEY='prepos_v1';
+const DEF=()=>({v:1,start:tomorrowISO(),dsa:{},sd:{},plan:{},sched:JSON.parse(JSON.stringify(SEED.schedule)),
+  comp:{},jr:[],custom:[]});
+let S=DEF();
+
+function load(){
+  try{const r=localStorage.getItem(KEY);
+    if(r){const p=JSON.parse(r);S=Object.assign(DEF(),p);
+      if(!S.sched||!S.sched.Mon)S.sched=JSON.parse(JSON.stringify(SEED.schedule));}
+  }catch(e){console.warn('load failed',e)}
+}
+let saveT=null;
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{
+    try{localStorage.setItem(KEY,JSON.stringify(S));
+      document.getElementById('lastsave').textContent='saved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    }catch(e){toast('Save failed — storage blocked')}
+  },220);
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'),2000)}
+
+/* ══════════ date helpers ══════════ */
+function iso(d){const z=new Date(d);z.setMinutes(z.getMinutes()-z.getTimezoneOffset());return z.toISOString().slice(0,10)}
+function todayISO(){return iso(new Date())}
+function tomorrowISO(){const d=new Date();d.setDate(d.getDate()+1);return iso(d)}
+function dayName(d){return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d+'T00:00:00').getDay()]}
+function daysBetween(a,b){return Math.floor((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)}
+function curDay(){return Math.max(0,daysBetween(S.start,todayISO()))+1}
+function curWeek(){return Math.min(12,Math.max(1,Math.ceil(curDay()/7)))}
+function fmtDate(s){const d=new Date(s+'T00:00:00');
+  return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+
+/* ══════════ derived ══════════ */
+function allDsa(){return SEED.dsa.concat(S.custom||[])}
+function dsaSt(id){return (S.dsa[id]&&S.dsa[id].s)||0}
+function dsaDone(){return allDsa().filter(p=>dsaSt(p.id)===1).length}
+function dsaRev(){return allDsa().filter(p=>dsaSt(p.id)===2).length}
+function sdDone(){return SEED.sysd.filter(x=>S.sd[x.id]&&S.sd[x.id].s).length}
+function planTasks(){let a=[];SEED.plan.forEach(w=>w.tasks.forEach(t=>a.push(t)));return a}
+function planDone(){return planTasks().filter(t=>S.plan[t.id]).length}
+function appStats(){
+  const v=Object.values(S.comp);
+  const active=v.filter(c=>c.st&&c.st!=='Not started').length;
+  const applied=v.filter(c=>['Applied','Screen','Onsite','Offer'].includes(c.st)).length;
+  const offers=v.filter(c=>c.st==='Offer').length;
+  return {active,applied,offers};
+}
+function streak(){
+  const set=new Set(S.jr.map(j=>j.date));
+  Object.values(S.dsa).forEach(d=>{if(d.date)set.add(d.date)});
+  let n=0,d=new Date();
+  if(!set.has(iso(d)))d.setDate(d.getDate()-1);
+  while(set.has(iso(d))){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+const CATC={dsa:'var(--dsa)',sd:'var(--sd)',gym:'#4ec98a',work:'var(--tx3)',life:'#6b7688',
+  apply:'var(--app)',journal:'var(--jr)',behav:'var(--plan)',other:'var(--tx2)'};
+const CATN={dsa:'DSA',sd:'System design',gym:'Gym',work:'Office',life:'Life',apply:'Apply / referrals',
+  journal:'Journal / review',behav:'Behavioural',other:'Other'};
+
+/* ══════════ nav ══════════ */
+const VIEWS=[
+  {id:'today',ic:'◧',t:'Today',sub:()=>'Day '+curDay()+' · Week '+curWeek()+' of 12'},
+  {id:'dsa',ic:'◆',t:'DSA',sub:()=>dsaDone()+' / '+allDsa().length+' solved',pill:()=>dsaDone()},
+  {id:'sd',ic:'⬡',t:'System Design',sub:()=>sdDone()+' / '+SEED.sysd.length+' done',pill:()=>sdDone()},
+  {id:'plan',ic:'☰',t:'12-Week Plan',sub:()=>planDone()+' / '+planTasks().length+' tasks',pill:()=>planDone()},
+  {id:'sched',ic:'◷',t:'Schedule',sub:()=>'Weekly blocks — edit freely'},
+  {id:'comp',ic:'▤',t:'Companies',sub:()=>appStats().applied+' applied · '+SEED.companies.length+' targets',pill:()=>appStats().applied},
+  {id:'jr',ic:'✎',t:'Journal',sub:()=>S.jr.length+' entries · '+streak()+' day streak',pill:()=>S.jr.length},
+  {id:'data',ic:'⚙',t:'Data & Backup',sub:()=>'Export / import / reset'},
+];
+let cur='today';
+function buildNav(){
+  document.getElementById('navlist').innerHTML=VIEWS.map(v=>
+    `<button class="navbtn${v.id===cur?' on':''}" data-v="${v.id}">
+      <span class="ic">${v.ic}</span><span>${v.t}</span>
+      ${v.pill?`<span class="pill" id="pill-${v.id}"></span>`:''}
+     </button>`).join('');
+  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+}
+function go(id){
+  cur=id;
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('on',b.dataset.v===id));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+id));
+  render();window.scrollTo(0,0);
+}
+function chrome(){
+  const v=VIEWS.find(x=>x.id===cur);
+  document.getElementById('vtitle').textContent=v.t;
+  document.getElementById('vsub').textContent=v.sub();
+  VIEWS.forEach(x=>{if(x.pill){const e=document.getElementById('pill-'+x.id);if(e)e.textContent=x.pill()}});
+  document.getElementById('brandsub').textContent='day '+curDay()+' · wk '+curWeek();
+}
+
+/* ══════════ modal ══════════ */
+function modal(html){
+  document.getElementById('mod').innerHTML=html;
+  document.getElementById('ovl').classList.add('on');
+}
+function closeModal(){document.getElementById('ovl').classList.remove('on')}
+document.getElementById('ovl').onclick=e=>{if(e.target.id==='ovl')closeModal()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+/* ══════════ TODAY ══════════ */
+function vToday(){
+  const d=todayISO(),dn=dayName(d),wk=curWeek();
+  const blocks=(S.sched[dn]||[]);
+  const pw=SEED.plan.find(p=>p.w===wk)||SEED.plan[0];
+  const weekDsa=allDsa().filter(p=>p.w===wk);
+  const wdDone=weekDsa.filter(p=>dsaSt(p.id)===1).length;
+  const todayJr=S.jr.find(j=>j.date===d);
+  const st=appStats();
+  const started=daysBetween(S.start,d)>=0;
+
+  let h='';
+  if(!started){
+    h+=`<div class="card" style="margin-bottom:16px;border-color:#3a3520;background:#1a1710">
+      <b style="color:var(--plan)">Starts ${fmtDate(S.start)}</b>
+      <div class="dim" style="margin-top:5px;font-size:12.5px">Everything's loaded and waiting. Change the start date in Data &amp; Backup if you want to begin sooner.</div></div>`;
+  }
+  h+=`<div class="stats">
+    ${stat('Streak',streak(),'days','var(--ok)',Math.min(100,streak()*10))}
+    ${stat('DSA solved',dsaDone(),'/ '+allDsa().length,'var(--dsa)',dsaDone()/allDsa().length*100)}
+    ${stat('System design',sdDone(),'/ '+SEED.sysd.length,'var(--sd)',sdDone()/SEED.sysd.length*100)}
+    ${stat('Plan tasks',planDone(),'/ '+planTasks().length,'var(--plan)',planDone()/planTasks().length*100)}
+    ${stat('Applications',st.applied,st.offers?st.offers+' offers':'sent','var(--app)',Math.min(100,st.applied*4))}
+  </div>`;
+
+  h+=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">`;
+
+  // today's schedule
+  h+=`<div><div class="sh">Today · ${dn} <span class="n">${blocks.length} blocks</span></div>`;
+  h+= blocks.length? blocks.map(b=>`<div class="blk">
+        <span class="dot" style="background:${CATC[b.cat]||CATC.other}"></span>
+        <span class="tm">${esc(b.time)}</span><span class="ac">${esc(b.act)}</span></div>`).join('')
+      : `<div class="empty">No blocks for ${dn}. Add them in Schedule.</div>`;
+  h+=`<button class="btn sm" style="margin-top:6px" onclick="go('sched')">Edit schedule</button></div>`;
+
+  // this week focus
+  h+=`<div><div class="sh dsa">This week · W${wk} <span class="n">${wdDone}/${weekDsa.length} problems</span></div>
+    <div class="card">
+      <b style="color:#fff;font-size:14px">${esc(pw.theme)}</b>
+      <div class="dim" style="font-size:12.5px;margin:4px 0 12px">${esc(pw.goal)}</div>`;
+  pw.tasks.forEach(t=>{
+    h+=`<div class="lrow${S.plan[t.id]?' done':''}" style="margin-bottom:5px;padding:8px 10px;background:var(--bg3)" onclick="togPlan('${t.id}')">
+      <span class="cb${S.plan[t.id]?' on':''}">✓</span><span class="nm" style="white-space:normal">${esc(t.t)}</span></div>`;
+  });
+  h+=`<div class="row" style="margin-top:11px">
+      <button class="btn sm" onclick="go('dsa')">Open DSA →</button>
+      <button class="btn sm" onclick="go('plan')">Full plan →</button></div></div></div>`;
+  h+=`</div>`;
+
+  // journal quick
+  h+=`<div class="sh" style="border:0">Daily log</div>`;
+  if(todayJr){
+    h+=jrCard(todayJr)+`<button class="btn sm" onclick="jrEdit('${todayJr.id}')">Edit today's entry</button>`;
+  }else{
+    h+=`<div class="card"><div class="row" style="justify-content:space-between">
+      <div><b style="color:#fff">Nothing logged today</b>
+      <div class="dim" style="font-size:12.5px;margin-top:3px">Two lines is enough. The streak is the point.</div></div>
+      <button class="btn pri" onclick="jrNew()">Log today</button></div></div>`;
+  }
+  return h;
+}
+function stat(l,v,s,c,pct){
+  return `<div class="stat"><div class="lbl">${l}</div>
+   <div class="val">${v} <small>${s}</small></div>
+   <div class="bar"><i style="width:${Math.min(100,pct||0)}%;background:${c}"></i></div></div>`;
+}
+
+/* ══════════ DSA ══════════ */
+let dF={w:'',p:'',s:'',d:'',q:''};
+function vDsa(){
+  const list=allDsa();
+  const pats=[...new Set(list.map(p=>p.p))];
+  let f=list.filter(p=>
+    (!dF.w||p.w==+dF.w)&&(!dF.p||p.p===dF.p)&&(!dF.d||p.d===dF.d)&&
+    (!dF.q||p.n.toLowerCase().includes(dF.q.toLowerCase()))&&
+    (dF.s===''||(dF.s==='todo'?dsaSt(p.id)===0:dF.s==='done'?dsaSt(p.id)===1:dsaSt(p.id)===2)));
+
+  let h=`<div class="fbar">
+    <input class="inp" id="dq" placeholder="Search problems…" value="${esc(dF.q)}" style="min-width:180px">
+    <select id="dw"><option value="">All weeks</option>${[...Array(12)].map((_,i)=>
+      `<option value="${i+1}"${dF.w==i+1?' selected':''}>Week ${i+1}</option>`).join('')}</select>
+    <select id="dp"><option value="">All patterns</option>${pats.map(p=>
+      `<option${dF.p===p?' selected':''}>${p}</option>`).join('')}</select>
+    <select id="dd"><option value="">Any difficulty</option>${['Easy','Medium','Hard'].map(x=>
+      `<option${dF.d===x?' selected':''}>${x}</option>`).join('')}</select>
+    <div class="seg">
+      <button class="${dF.s===''?'on':''}" data-s="">All</button>
+      <button class="${dF.s==='todo'?'on':''}" data-s="todo">To do</button>
+      <button class="${dF.s==='done'?'on':''}" data-s="done">Solved</button>
+      <button class="${dF.s==='rev'?'on':''}" data-s="rev">Review</button>
+    </div>
+    <button class="btn sm" onclick="dsaAdd()">+ Add problem</button>
+  </div>
+  <div class="dim mono" style="font-size:11.5px;margin-bottom:10px">
+    ${f.length} shown · ${dsaDone()} solved · ${dsaRev()} flagged for review ·
+    click the box to cycle: to-do → solved → review · click the row for notes &amp; proof link
+  </div>`;
+
+  if(!f.length)return h+`<div class="empty">Nothing matches those filters.</div>`;
+  const groups={};
+  f.forEach(p=>{const k='W'+p.w+' · '+p.p;(groups[k]=groups[k]||[]).push(p)});
+  for(const g in groups){
+    const done=groups[g].filter(p=>dsaSt(p.id)===1).length;
+    h+=`<div class="sh dsa">${esc(g)}<span class="n">${done}/${groups[g].length}</span></div>`;
+    groups[g].forEach(p=>{
+      const s=dsaSt(p.id),m=S.dsa[p.id]||{};
+      h+=`<div class="lrow${s===1?' done':''}">
+        <span class="cb${s===1?' on':s===2?' rev':''}" onclick="event.stopPropagation();cycDsa('${p.id}')">${s===2?'!':'✓'}</span>
+        <span class="nm" onclick="dsaOpen('${p.id}')">${esc(p.n)}</span>
+        ${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="solution link">↗</a>`:''}
+        ${m.note?`<span class="dim" title="has notes">✎</span>`:''}
+        ${m.mins?`<span class="chip">${esc(m.mins)}m</span>`:''}
+        <span class="chip ${p.d[0]}">${p.d}</span></div>`;
+    });
+  }
+  return h;
+}
+function bindDsa(){
+  const q=document.getElementById('dq');if(!q)return;
+  q.oninput=e=>{dF.q=e.target.value;const p=e.target.selectionStart;render();
+    const n=document.getElementById('dq');if(n){n.focus();n.setSelectionRange(p,p)}};
+  document.getElementById('dw').onchange=e=>{dF.w=e.target.value;render()};
+  document.getElementById('dp').onchange=e=>{dF.p=e.target.value;render()};
+  document.getElementById('dd').onchange=e=>{dF.d=e.target.value;render()};
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{dF.s=b.dataset.s;render()});
+}
+function cycDsa(id){
+  const c=dsaSt(id),n=(c+1)%3;
+  S.dsa[id]=Object.assign({},S.dsa[id],{s:n});
+  if(n===1)S.dsa[id].date=todayISO();
+  save();render();
+}
+function dsaOpen(id){
+  const p=allDsa().find(x=>x.id===id),m=S.dsa[id]||{};
+  modal(`<h3>${esc(p.n)}</h3><div class="msub">W${p.w} · ${esc(p.p)} · ${p.d}</div>
+    <div class="field"><label class="f">Status</label>
+      <select id="m-s"><option value="0"${(m.s|0)===0?' selected':''}>To do</option>
+      <option value="1"${m.s===1?' selected':''}>Solved</option>
+      <option value="2"${m.s===2?' selected':''}>Needs review</option></select></div>
+    <div class="row" style="gap:10px">
+      <div class="field" style="flex:1"><label class="f">Minutes taken</label>
+        <input class="inp" id="m-min" type="number" value="${esc(m.mins||'')}" placeholder="e.g. 28"></div>
+      <div class="field" style="flex:1"><label class="f">Date solved</label>
+        <input class="inp" id="m-dt" type="date" value="${esc(m.date||todayISO())}"></div></div>
+    <div class="field"><label class="f">Solution link (proof)</label>
+      <input class="inp" id="m-lnk" value="${esc(m.link||'')}" placeholder="GitHub gist / LeetCode submission URL"></div>
+    <div class="field"><label class="f">Notes — the pattern, the trick, why you missed it</label>
+      <textarea id="m-nt" placeholder="What was the insight? What would you forget in 3 weeks?">${esc(m.note||'')}</textarea></div>
+    <div class="mact"><button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" onclick="dsaSave('${id}')">Save</button></div>`);
+}
+function dsaSave(id){
+  S.dsa[id]={s:+val('m-s'),mins:val('m-min'),date:val('m-dt'),link:val('m-lnk').trim(),note:val('m-nt')};
+  save();closeModal();render();toast('Saved');
+}
+function dsaAdd(){
+  modal(`<h3>Add a problem</h3><div class="msub">company-tagged, revision, anything extra</div>
+    <div class="field"><label class="f">Name</label><input class="inp" id="a-n" placeholder="e.g. Design Hit Counter"></div>
+    <div class="row"><div class="field" style="flex:1"><label class="f">Pattern</label>
+      <input class="inp" id="a-p" placeholder="e.g. Design" value="Custom"></div>
+      <div class="field" style="flex:1"><label class="f">Week</label>
+      <input class="inp" id="a-w" type="number" min="1" max="12" value="${curWeek()}"></div>
+      <div class="field" style="flex:1"><label class="f">Difficulty</label>
+      <select id="a-d"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></div></div>
+    <div class="mact"><button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" onclick="dsaAddSave()">Add</button></div>`);
+}
+function dsaAddSave(){
+  const n=val('a-n').trim();if(!n)return toast('Name it first');
+  S.custom.push({id:'c'+Date.now(),n,p:val('a-p').trim()||'Custom',w:+val('a-w')||curWeek(),d:val('a-d')});
+  save();closeModal();render();toast('Added');
+}
+
+/* ══════════ SYSTEM DESIGN ══════════ */
+function vSd(){
+  let h=`<div class="dim mono" style="font-size:11.5px;margin-bottom:12px">
+    Don't just read these — write the design out. A design you've drawn once beats five you've watched.</div>`;
+  SEED.sysd.forEach(x=>{
+    const m=S.sd[x.id]||{};
+    h+=`<div class="acc"><button class="acch" onclick="sdOpen('${x.id}')">
+      <span class="cb${m.s?' on':''}" onclick="event.stopPropagation();sdTog('${x.id}')">✓</span>
+      <span class="t"><b>${esc(x.n)}</b><span>W${x.w} · ${esc(x.hint)}</span></span>
+      ${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">↗</a>`:''}
+      ${m.note?'<span class="dim">✎</span>':''}</button></div>`;
+  });
+  return h;
+}
+function sdTog(id){S.sd[id]=Object.assign({},S.sd[id],{s:!(S.sd[id]&&S.sd[id].s)});save();render()}
+function sdOpen(id){
+  const x=SEED.sysd.find(y=>y.id===id),m=S.sd[id]||{};
+  modal(`<h3>${esc(x.n)}</h3><div class="msub">Week ${x.w}</div>
+    <div class="dim" style="font-size:12.5px;margin-bottom:14px">${esc(x.hint)}</div>
+    <div class="field"><label class="f">Link to your write-up / diagram</label>
+      <input class="inp" id="s-l" value="${esc(m.link||'')}" placeholder="Excalidraw, Notion, GitHub…"></div>
+    <div class="field"><label class="f">Your notes — key tradeoffs, what you'd say out loud</label>
+      <textarea id="s-n" style="min-height:130px">${esc(m.note||'')}</textarea></div>
+    <div class="mact"><button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" onclick="sdSave('${id}')">Save</button></div>`);
+}
+function sdSave(id){
+  S.sd[id]=Object.assign({},S.sd[id],{link:val('s-l').trim(),note:val('s-n')});
+  save();closeModal();render();toast('Saved');
+}
+
+/* ══════════ PLAN ══════════ */
+let openW=null;
+function vPlan(){
+  if(openW===null)openW=curWeek();
+  let h='';
+  SEED.plan.forEach(w=>{
+    const d=w.tasks.filter(t=>S.plan[t.id]).length,pct=d/w.tasks.length*100;
+    const wd=allDsa().filter(p=>p.w===w.w),wdd=wd.filter(p=>dsaSt(p.id)===1).length;
+    const on=openW===w.w;
+    h+=`<div class="acc"><button class="acch" onclick="openW=${on?'null':w.w};render()">
+      <span class="mono" style="color:var(--plan);font-weight:700;font-size:13px">W${String(w.w).padStart(2,'0')}</span>
+      <span class="t"><b>${esc(w.theme)}${w.w===curWeek()?' <span style="color:var(--dsa);font-size:11px">← you are here</span>':''}</b>
+        <span>${esc(w.goal)}</span></span>
+      <span class="mini"><i style="width:${pct}%;background:var(--plan)"></i></span>
+      <span class="dim mono" style="font-size:11px">${d}/${w.tasks.length}</span></button>`;
+    if(on){
+      h+=`<div class="accb"><div class="sh dsa" style="margin-top:10px">DSA this week
+        <span class="n">${wdd}/${wd.length}</span></div>`;
+      wd.slice(0,40).forEach(p=>{
+        const s=dsaSt(p.id);
+        h+=`<div class="lrow${s===1?' done':''}" style="background:var(--bg3)">
+          <span class="cb${s===1?' on':s===2?' rev':''}" onclick="cycDsa('${p.id}')">${s===2?'!':'✓'}</span>
+          <span class="nm" onclick="dsaOpen('${p.id}')">${esc(p.n)}</span>
+          <span class="chip ${p.d[0]}">${p.d}</span></div>`;
+      });
+      h+=`<div class="sh plan">Tasks</div>`;
+      w.tasks.forEach(t=>{
+        h+=`<div class="lrow${S.plan[t.id]?' done':''}" style="background:var(--bg3)" onclick="togPlan('${t.id}')">
+          <span class="cb${S.plan[t.id]?' on':''}">✓</span>
+          <span class="nm" style="white-space:normal">${esc(t.t)}</span></div>`;
+      });
+      const sds=SEED.sysd.filter(x=>x.w===w.w);
+      if(sds.length){
+        h+=`<div class="sh sd">System design</div>`;
+        sds.forEach(x=>{const m=S.sd[x.id]||{};
+          h+=`<div class="lrow${m.s?' done':''}" style="background:var(--bg3)">
+            <span class="cb${m.s?' on':''}" onclick="sdTog('${x.id}')">✓</span>
+            <span class="nm" onclick="sdOpen('${x.id}')">${esc(x.n)}</span></div>`});
+      }
+      h+=`</div>`;
+    }
+    h+=`</div>`;
+  });
+  return h;
+}
+function togPlan(id){S.plan[id]=!S.plan[id];save();render()}
+
+/* ══════════ SCHEDULE ══════════ */
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function vSched(){
+  const td=dayName(todayISO());
+  let h=`<div class="dim mono" style="font-size:11.5px;margin-bottom:14px">
+    Office 11:00–20:00 · the morning DSA block is deliberate — it's the one slot work can't eat.
+    Edit anything: click a block to change it.</div>`;
+  DAYS.forEach(d=>{
+    const bl=S.sched[d]||[];
+    h+=`<div class="day"><div class="sh${d===td?' dsa':''}">${d}${d===td?' · today':''}
+      <span class="n">${bl.length} blocks <button class="btn sm" style="margin-left:8px" onclick="blkEdit('${d}',null)">+ add</button></span></div>`;
+    h+= bl.length? bl.map(b=>`<div class="blk" onclick="blkEdit('${d}','${b.id}')">
+        <span class="dot" style="background:${CATC[b.cat]||CATC.other}"></span>
+        <span class="tm">${esc(b.time)}</span><span class="ac">${esc(b.act)}</span>
+        <span class="dim mono" style="font-size:10.5px">${CATN[b.cat]||''}</span></div>`).join('')
+      : `<div class="empty" style="padding:14px">Rest day — or add a block.</div>`;
+    h+=`</div>`;
+  });
+  return h;
+}
+function blkEdit(day,id){
+  const b=id?(S.sched[day]||[]).find(x=>x.id===id):{time:'',act:'',cat:'dsa'};
+  if(!b)return;
+  modal(`<h3>${id?'Edit block':'New block'} · ${day}</h3><div class="msub">weekly schedule</div>
+    <div class="field"><label class="f">Time</label>
+      <input class="inp" id="b-t" value="${esc(b.time)}" placeholder="07:30 - 09:00"></div>
+    <div class="field"><label class="f">Activity</label>
+      <input class="inp" id="b-a" value="${esc(b.act)}" placeholder="DSA — 2 problems"></div>
+    <div class="field"><label class="f">Category</label>
+      <select id="b-c">${Object.keys(CATN).map(k=>
+        `<option value="${k}"${b.cat===k?' selected':''}>${CATN[k]}</option>`).join('')}</select></div>
+    <div class="field"><label class="f">Apply to</label>
+      <select id="b-d"><option value="">${day} only</option>
+        <option value="wd">All weekdays (Mon–Fri)</option>
+        <option value="all">Every day</option></select></div>
+    <div class="mact">${id?`<button class="btn dgr" onclick="blkDel('${day}','${id}')">Delete</button>`:''}
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" onclick="blkSave('${day}','${id||''}')">Save</button></div>`);
+}
+function blkSave(day,id){
+  const t=val('b-t').trim(),a=val('b-a').trim(),c=val('b-c'),scope=val('b-d');
+  if(!a)return toast('Give it a name');
+  const targets = scope==='all'?DAYS : scope==='wd'?['Mon','Tue','Wed','Thu','Fri'] : [day];
+  targets.forEach(dy=>{
+    S.sched[dy]=S.sched[dy]||[];
+    if(id&&dy===day){const b=S.sched[dy].find(x=>x.id===id);if(b){b.time=t;b.act=a;b.cat=c}}
+    else S.sched[dy].push({id:'sc'+Date.now()+Math.random().toString(36).slice(2,6),time:t,act:a,cat:c});
+    S.sched[dy].sort((x,y)=>(x.time||'').localeCompare(y.time||''));
+  });
+  save();closeModal();render();toast('Schedule updated');
+}
+function blkDel(day,id){
+  S.sched[day]=(S.sched[day]||[]).filter(x=>x.id!==id);
+  save();closeModal();render();toast('Removed');
+}
+
+/* ══════════ COMPANIES ══════════ */
+const STATES=['Not started','Referral asked','Applied','Screen','Onsite','Offer','Rejected'];
+let cF={s:'',cat:'',st:'',q:''};
+function vComp(){
+  const cats=[...new Set(SEED.companies.map(c=>c.cat))].sort();
+  let f=SEED.companies.filter(c=>{
+    const u=S.comp[c.n]||{};
+    return (!cF.s||c.score==+cF.s)&&(!cF.cat||c.cat===cF.cat)&&
+      (!cF.st||(u.st||'Not started')===cF.st)&&
+      (!cF.q||c.n.toLowerCase().includes(cF.q.toLowerCase()));
+  });
+  const st=appStats();
+  let h=`<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+    ${stat('In pipeline',st.active,'companies','var(--app)',Math.min(100,st.active*3))}
+    ${stat('Applied',st.applied,'sent','var(--dsa)',Math.min(100,st.applied*4))}
+    ${stat('Offers',st.offers,'','var(--ok)',st.offers*25)}
+  </div>
+  <div class="fbar">
+    <input class="inp" id="cq" placeholder="Search company…" value="${esc(cF.q)}" style="min-width:170px">
+    <select id="cs"><option value="">Any likelihood</option>${[5,4,3,2,1].map(n=>
+      `<option value="${n}"${cF.s==n?' selected':''}>${n} — ${['aspirational','stretch','moderate','likely','very likely'][n-1]}</option>`).join('')}</select>
+    <select id="cc"><option value="">All categories</option>${cats.map(c=>
+      `<option${cF.cat===c?' selected':''}>${c}</option>`).join('')}</select>
+    <select id="cst"><option value="">Any status</option>${STATES.map(s=>
+      `<option${cF.st===s?' selected':''}>${s}</option>`).join('')}</select>
+  </div>
+  <div class="dim mono" style="font-size:11.5px;margin-bottom:10px">${f.length} shown · likelihood = your odds of landing an interview, not company quality</div>
+  <div style="overflow-x:auto"><table class="tbl"><thead><tr>
+    <th style="width:34px"></th><th>Company</th><th>Category</th><th>Band (LPA)</th>
+    <th style="width:130px">Status</th><th style="width:44px"></th></tr></thead><tbody>`;
+  f.forEach(c=>{
+    const u=S.comp[c.n]||{};
+    h+=`<tr><td><span class="sc sc${c.score}">${c.score}</span></td>
+      <td><b style="color:#fff">${esc(c.n)}</b>${u.note?' <span class="dim">✎</span>':''}
+        ${u.date?`<div class="dim mono" style="font-size:10px">${esc(u.date)}</div>`:''}</td>
+      <td class="dim">${esc(c.cat)}</td><td class="mono">${esc(c.band)}</td>
+      <td><select onchange="compSt('${esc(c.n)}',this.value)">${STATES.map(s=>
+        `<option${(u.st||'Not started')===s?' selected':''}>${s}</option>`).join('')}</select></td>
+      <td><button class="btn sm" onclick="compOpen('${esc(c.n)}')">…</button></td></tr>`;
+  });
+  return h+`</tbody></table></div>`;
+}
+function bindComp(){
+  const q=document.getElementById('cq');if(!q)return;
+  q.oninput=e=>{cF.q=e.target.value;const p=e.target.selectionStart;render();
+    const n=document.getElementById('cq');if(n){n.focus();n.setSelectionRange(p,p)}};
+  document.getElementById('cs').onchange=e=>{cF.s=e.target.value;render()};
+  document.getElementById('cc').onchange=e=>{cF.cat=e.target.value;render()};
+  document.getElementById('cst').onchange=e=>{cF.st=e.target.value;render()};
+}
+function compSt(n,v){
+  S.comp[n]=Object.assign({},S.comp[n],{st:v});
+  if(v==='Applied'&&!S.comp[n].date)S.comp[n].date=todayISO();
+  save();render();
+}
+function compOpen(n){
+  const c=SEED.companies.find(x=>x.n===n),u=S.comp[n]||{};
+  modal(`<h3>${esc(c.n)}</h3><div class="msub">${esc(c.cat)} · ${esc(c.band)} LPA · likelihood ${c.score}/5</div>
+    <div class="card" style="background:var(--bg3);font-size:12.5px;margin-bottom:14px">${esc(c.why)}</div>
+    <div class="row"><div class="field" style="flex:1"><label class="f">Status</label>
+      <select id="c-s">${STATES.map(s=>`<option${(u.st||'Not started')===s?' selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="field" style="flex:1"><label class="f">Date applied</label>
+      <input class="inp" id="c-d" type="date" value="${esc(u.date||'')}"></div></div>
+    <div class="field"><label class="f">Referral contact / job link</label>
+      <input class="inp" id="c-r" value="${esc(u.ref||'')}" placeholder="Who can refer you? JD URL?"></div>
+    <div class="field"><label class="f">Notes — rounds, feedback, comp discussed</label>
+      <textarea id="c-n">${esc(u.note||'')}</textarea></div>
+    <div class="mact"><button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" onclick="compSave('${esc(n)}')">Save</button></div>`);
+}
+function compSave(n){
+  S.comp[n]={st:val('c-s'),date:val('c-d'),ref:val('c-r').trim(),note:val('c-n')};
+  save();closeModal();render();toast('Saved');
+}
+
+/* ══════════ JOURNAL ══════════ */
+let jq='';
+function vJr(){
+  const list=S.jr.slice().sort((a,b)=>b.date.localeCompare(a.date))
+    .filter(j=>!jq||((j.did||'')+(j.block||'')+(j.win||'')).toLowerCase().includes(jq.toLowerCase()));
+  let h=`<div class="fbar">
+    <button class="btn pri" onclick="jrNew()">+ New entry</button>
+    <input class="inp" id="jq" placeholder="Search your entries…" value="${esc(jq)}" style="min-width:200px">
+    <span class="dim mono" style="font-size:11.5px">${streak()} day streak · ${S.jr.length} entries</span>
+  </div>`;
+  if(!list.length)return h+`<div class="empty">No entries yet. Log tonight — even one line.<br>
+    <span style="font-size:12px">Consistency is the thing you said you struggle with. This page is the receipt.</span></div>`;
+  return h+list.map(jrCard).join('');
+}
+function jrCard(j){
+  return `<div class="jent"><div class="jh">
+    <span class="jd">${fmtDate(j.date)}</span>
+    ${j.hours?`<span class="chip">${esc(j.hours)}h studied</span>`:''}
+    ${j.probs?`<span class="chip">${esc(j.probs)} problems</span>`:''}
+    <span class="energy" title="energy">${[1,2,3,4,5].map(n=>
+      `<i class="${n<=(j.energy||0)?'on':''}"></i>`).join('')}</span>
+    <button class="btn sm" style="margin-left:auto" onclick="jrEdit('${j.id}')">Edit</button></div>
+    ${j.did?`<div class="jl">Did</div><p>${esc(j.did)}</p>`:''}
+    ${j.block?`<div class="jl">Blockers</div><p>${esc(j.block)}</p>`:''}
+    ${j.win?`<div class="jl">Win</div><p>${esc(j.win)}</p>`:''}</div>`;
+}
+function jrNew(){jrForm({id:'',date:todayISO(),energy:3,hours:'',probs:'',did:'',block:'',win:''})}
+function jrEdit(id){const j=S.jr.find(x=>x.id===id);if(j)jrForm(j)}
+function jrForm(j){
+  modal(`<h3>${j.id?'Edit entry':'Daily log'}</h3><div class="msub">${j.id?fmtDate(j.date):'two honest lines beat a perfect essay'}</div>
+    <div class="row"><div class="field" style="flex:1"><label class="f">Date</label>
+      <input class="inp" id="j-d" type="date" value="${esc(j.date)}"></div>
+      <div class="field" style="flex:1"><label class="f">Hours studied</label>
+      <input class="inp" id="j-h" type="number" step="0.5" value="${esc(j.hours)}" placeholder="1.5"></div>
+      <div class="field" style="flex:1"><label class="f">Problems</label>
+      <input class="inp" id="j-p" type="number" value="${esc(j.probs)}" placeholder="2"></div></div>
+    <div class="field"><label class="f">Energy (1–5)</label>
+      <select id="j-e">${[1,2,3,4,5].map(n=>`<option value="${n}"${+j.energy===n?' selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label class="f">What did I actually do?</label>
+      <textarea id="j-did">${esc(j.did)}</textarea></div>
+    <div class="field"><label class="f">What blocked me?</label>
+      <textarea id="j-b" style="min-height:56px">${esc(j.block)}</textarea></div>
+    <div class="field"><label class="f">One win</label>
+      <textarea id="j-w" style="min-height:56px">${esc(j.win)}</textarea></div>
+    <div class="mact">${j.id?`<button class="btn dgr" onclick="jrDel('${j.id}')">Delete</button>`:''}
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" onclick="jrSave('${j.id}')">Save</button></div>`);
+}
+function jrSave(id){
+  const o={id:id||'j'+Date.now(),date:val('j-d')||todayISO(),energy:+val('j-e'),hours:val('j-h'),
+    probs:val('j-p'),did:val('j-did'),block:val('j-b'),win:val('j-w')};
+  const i=S.jr.findIndex(x=>x.id===id);
+  if(i>=0)S.jr[i]=o;else{
+    const dup=S.jr.findIndex(x=>x.date===o.date);
+    if(dup>=0)S.jr[dup]=Object.assign(o,{id:S.jr[dup].id});else S.jr.push(o);
+  }
+  save();closeModal();render();toast('Logged');
+}
+function jrDel(id){S.jr=S.jr.filter(x=>x.id!==id);save();closeModal();render();toast('Deleted')}
+
+/* ══════════ DATA ══════════ */
+function vData(){
+  const size=(()=>{try{return (localStorage.getItem(KEY)||'').length}catch(e){return 0}})();
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">
+    <div class="card"><div class="sh" style="margin-top:0">Start date</div>
+      <div class="dim" style="font-size:12.5px;margin-bottom:10px">Drives "Day N" and which week you're on.</div>
+      <input class="inp" type="date" id="st-d" value="${esc(S.start)}" onchange="S.start=this.value;save();render()">
+      <div class="dim mono" style="font-size:11px;margin-top:8px">Day ${curDay()} · Week ${curWeek()} of 12</div></div>
+
+    <div class="card"><div class="sh" style="margin-top:0">Backup</div>
+      <div class="dim" style="font-size:12.5px;margin-bottom:12px">
+        Everything lives in this browser only. Clearing site data wipes it — export weekly.</div>
+      <div class="row"><button class="btn pri" onclick="expJSON()">Export JSON</button>
+        <button class="btn" onclick="document.getElementById('imp').click()">Import</button>
+        <input type="file" id="imp" accept="application/json" style="display:none" onchange="impJSON(this)"></div>
+      <div class="dim mono" style="font-size:11px;margin-top:10px">~${(size/1024).toFixed(1)} KB stored</div></div>
+
+    <div class="card"><div class="sh" style="margin-top:0">Progress</div>
+      <div class="mono" style="font-size:12.5px;line-height:2">
+        DSA solved · ${dsaDone()} / ${allDsa().length}<br>
+        Flagged for review · ${dsaRev()}<br>
+        System design · ${sdDone()} / ${SEED.sysd.length}<br>
+        Plan tasks · ${planDone()} / ${planTasks().length}<br>
+        Applications sent · ${appStats().applied}<br>
+        Journal entries · ${S.jr.length}<br>
+        Current streak · ${streak()} days</div></div>
+
+    <div class="card" style="border-color:#4a2b28"><div class="sh" style="margin-top:0">Danger</div>
+      <div class="dim" style="font-size:12.5px;margin-bottom:12px">Wipes all progress. Export first.</div>
+      <button class="btn dgr" onclick="resetAll()">Reset everything</button></div>
+  </div>`;
+}
+function expJSON(){
+  const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='prep-os-'+todayISO()+'.json';a.click();toast('Exported');
+}
+function impJSON(el){
+  const f=el.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{S=Object.assign(DEF(),JSON.parse(r.result));save();render();toast('Imported')}
+    catch(e){toast('Bad file')}};
+  r.readAsText(f);
+}
+function resetAll(){
+  modal(`<h3>Reset everything?</h3><div class="msub">this cannot be undone</div>
+    <div style="font-size:13px;color:var(--tx2)">All checkboxes, notes, journal entries, and application statuses will be erased.</div>
+    <div class="mact"><button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn dgr" onclick="S=DEF();save();closeModal();render();toast('Reset')">Yes, wipe it</button></div>`);
+}
+
+/* ══════════ render ══════════ */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function val(id){const e=document.getElementById(id);return e?e.value:''}
+function render(){
+  chrome();
+  const R={today:vToday,dsa:vDsa,sd:vSd,plan:vPlan,sched:vSched,comp:vComp,jr:vJr,data:vData};
+  document.getElementById('v-'+cur).innerHTML=R[cur]();
+  if(cur==='dsa')bindDsa();
+  if(cur==='comp')bindComp();
+  if(cur==='jr'){const q=document.getElementById('jq');
+    if(q)q.oninput=e=>{jq=e.target.value;const p=e.target.selectionStart;render();
+      const n=document.getElementById('jq');if(n){n.focus();n.setSelectionRange(p,p)}}}
+}
+load();buildNav();render();
+</script>
+</body></html>
