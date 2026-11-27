@@ -173,6 +173,35 @@ label.f{display:block;font-size:11px;color:var(--tx3);font-family:var(--mono);
   font-size:13px;z-index:200;transition:.25s;opacity:0;pointer-events:none}
 .toast.on{transform:translateX(-50%) translateY(0);opacity:1}
 
+
+/* now / focus */
+.nowgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-bottom:6px}
+.nowmain,.nowside{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.nowmain{border-color:#243040;background:linear-gradient(150deg,#141a23,#11151c)}
+.nowlbl{font-family:var(--mono);font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:var(--tx3);margin-bottom:8px}
+.nowbig{font-size:22px;font-weight:700;color:#fff;line-height:1.25;letter-spacing:-.2px}
+.nowsub{font-size:12.5px;color:var(--tx2);margin-top:5px;font-family:var(--mono)}
+.timer{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--dsa);letter-spacing:1px;
+  margin:16px 0 12px;line-height:1;font-variant-numeric:tabular-nums}
+/* workout */
+.exrow{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:9px;margin-bottom:6px;cursor:pointer;transition:.13s}
+.exrow:hover{border-color:var(--line2);background:var(--bg3)}
+/* patterns */
+.patlbl{font-family:var(--mono);font-size:10px;letter-spacing:.8px;text-transform:uppercase;
+  color:var(--tx3);margin:14px 0 5px}
+.pattxt{font-size:13px;color:var(--tx);line-height:1.55}
+pre.code{background:#0a0d12;border:1px solid var(--line);border-radius:8px;padding:13px 14px;
+  overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.65;color:#c9d6e3;margin:0}
+.lcl{font-family:var(--mono);font-size:9.5px;color:var(--tx3);border:1px solid var(--line2);
+  border-radius:4px;padding:1px 4px;text-decoration:none;flex-shrink:0}
+.lcl:hover{color:var(--dsa);border-color:var(--dsa)}
+@media(max-width:860px){
+  .nowgrid{grid-template-columns:1fr}
+  .timer{font-size:38px}
+  .nowbig{font-size:19px}
+}
+
 @media(max-width:860px){
   .app{flex-direction:column}
   .nav{width:100%;height:auto;position:sticky;top:0;z-index:30;flex-direction:row;overflow-x:auto;
@@ -212,13 +241,16 @@ label.f{display:block;font-size:11px;color:var(--tx3);font-family:var(--mono);
       <div class="right" id="vactions"></div>
     </div>
     <div class="wrap">
-      <div class="view on" id="v-today"></div>
+      <div class="view on" id="v-now"></div>
+      <div class="view" id="v-today"></div>
       <div class="view" id="v-dsa"></div>
       <div class="view" id="v-sd"></div>
       <div class="view" id="v-plan"></div>
       <div class="view" id="v-sched"></div>
       <div class="view" id="v-comp"></div>
       <div class="view" id="v-jr"></div>
+      <div class="view" id="v-work"></div>
+      <div class="view" id="v-pat"></div>
       <div class="view" id="v-data"></div>
     </div>
   </main>
@@ -233,14 +265,16 @@ const SEED = {"dsa":[{"id":"d1","w":1,"p":"Arrays & Hashing","n":"Contains Dupli
 <script>
 /* ══════════ storage ══════════ */
 const KEY='prepos_v1';
-const DEF=()=>({v:1,start:tomorrowISO(),dsa:{},sd:{},plan:{},sched:JSON.parse(JSON.stringify(SEED.schedule)),
-  comp:{},jr:[],custom:[]});
+const DEF=()=>({v:2,start:tomorrowISO(),dsa:{},sd:{},plan:{},sched:JSON.parse(JSON.stringify(SEED.schedule)),
+  comp:{},jr:[],custom:[],wk:{},inbox:[],focus:{sessions:[]}});
 let S=DEF();
 
 function load(){
   try{const r=localStorage.getItem(KEY);
     if(r){const p=JSON.parse(r);S=Object.assign(DEF(),p);
-      if(!S.sched||!S.sched.Mon)S.sched=JSON.parse(JSON.stringify(SEED.schedule));}
+      if(!S.sched||!S.sched.Mon)S.sched=JSON.parse(JSON.stringify(SEED.schedule));
+      if(!S.wk)S.wk={}; if(!S.inbox)S.inbox=[];
+      if(!S.focus||!S.focus.sessions)S.focus={sessions:[]};}
   }catch(e){console.warn('load failed',e)}
 }
 let saveT=null;
@@ -296,16 +330,19 @@ const CATN={dsa:'DSA',sd:'System design',gym:'Gym',work:'Office',life:'Life',app
 
 /* ══════════ nav ══════════ */
 const VIEWS=[
+  {id:'now',ic:'▶',t:'Now',sub:()=>todaySessions()+' focus sessions today'},
   {id:'today',ic:'◧',t:'Today',sub:()=>'Day '+curDay()+' · Week '+curWeek()+' of 12'},
   {id:'dsa',ic:'◆',t:'DSA',sub:()=>dsaDone()+' / '+allDsa().length+' solved',pill:()=>dsaDone()},
+  {id:'pat',ic:'❖',t:'Patterns',sub:()=>REF.length+' pattern references'},
   {id:'sd',ic:'⬡',t:'System Design',sub:()=>sdDone()+' / '+SEED.sysd.length+' done',pill:()=>sdDone()},
+  {id:'work',ic:'❙',t:'Workout',sub:()=>wkThisWeek()+' / 5 this week · PPL + Upper/Lower',pill:()=>wkThisWeek()},
   {id:'plan',ic:'☰',t:'12-Week Plan',sub:()=>planDone()+' / '+planTasks().length+' tasks',pill:()=>planDone()},
   {id:'sched',ic:'◷',t:'Schedule',sub:()=>'Weekly blocks — edit freely'},
   {id:'comp',ic:'▤',t:'Companies',sub:()=>appStats().applied+' applied · '+SEED.companies.length+' targets',pill:()=>appStats().applied},
   {id:'jr',ic:'✎',t:'Journal',sub:()=>S.jr.length+' entries · '+streak()+' day streak',pill:()=>S.jr.length},
   {id:'data',ic:'⚙',t:'Data & Backup',sub:()=>'Export / import / reset'},
 ];
-let cur='today';
+let cur='now';
 function buildNav(){
   document.getElementById('navlist').innerHTML=VIEWS.map(v=>
     `<button class="navbtn${v.id===cur?' on':''}" data-v="${v.id}">
@@ -446,7 +483,8 @@ function vDsa(){
       h+=`<div class="lrow${s===1?' done':''}">
         <span class="cb${s===1?' on':s===2?' rev':''}" onclick="event.stopPropagation();cycDsa('${p.id}')">${s===2?'!':'✓'}</span>
         <span class="nm" onclick="dsaOpen('${p.id}')">${esc(p.n)}</span>
-        ${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="solution link">↗</a>`:''}
+        <a href="https://leetcode.com/problemset/?search=${encodeURIComponent(p.n)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="open on LeetCode" class="lcl">LC</a>
+        ${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="your solution">↗</a>`:''}
         ${m.note?`<span class="dim" title="has notes">✎</span>`:''}
         ${m.mins?`<span class="chip">${esc(m.mins)}m</span>`:''}
         <span class="chip ${p.d[0]}">${p.d}</span></div>`;
@@ -593,8 +631,9 @@ const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 function vSched(){
   const td=dayName(todayISO());
   let h=`<div class="dim mono" style="font-size:11.5px;margin-bottom:14px">
-    Office 11:00–20:00 · the morning DSA block is deliberate — it's the one slot work can't eat.
-    Edit anything: click a block to change it.</div>`;
+    Morning DSA before office, gym in the evening — the 7:15 block is deliberate, it's the one slot work can't eat.
+    Click any block to change it.
+    <button class="btn sm" style="margin-left:8px" onclick="confirmSched2()">Load suggested schedule</button></div>`;
   DAYS.forEach(d=>{
     const bl=S.sched[d]||[];
     h+=`<div class="day"><div class="sh${d===td?' dsa':''}">${d}${d===td?' · today':''}
@@ -830,20 +869,525 @@ function resetAll(){
       <button class="btn dgr" onclick="S=DEF();save();closeModal();render();toast('Reset')">Yes, wipe it</button></div>`);
 }
 
+
+/* ══════════ PATTERN REFERENCE ══════════ */
+const REF=[
+{p:'Arrays & Hashing',idea:'Trade memory for time. A dict/set turns an O(n²) scan into one pass.',
+ trig:'"Find a pair / count occurrences / has it been seen before"',cx:'O(n) time, O(n) space',
+ tpl:`seen = {}
+for i, x in enumerate(nums):
+    if target - x in seen:
+        return [seen[target - x], i]
+    seen[x] = i`,
+ trap:'Building the map in a separate loop first breaks "can\'t use the same element twice".'},
+
+{p:'Two Pointers',idea:'Sorted data + two ends moving inward. Each step eliminates possibilities permanently.',
+ trig:'Sorted array, palindrome, pair/triplet summing to a target, or "max area between two lines"',
+ cx:'O(n) after sort, O(1) space',
+ tpl:`l, r = 0, len(a) - 1
+while l < r:
+    s = a[l] + a[r]
+    if s == target: return (l, r)
+    if s < target: l += 1
+    else: r -= 1`,
+ trap:'For 3Sum, skip duplicates at BOTH the outer loop and after each inner move, or you emit repeats.'},
+
+{p:'Sliding Window',idea:'A contiguous range that grows at the right and shrinks at the left. Never re-scan.',
+ trig:'"Longest / shortest / minimum substring or subarray that satisfies X"',cx:'O(n) — each index enters and leaves once',
+ tpl:`l = 0; best = 0; cnt = {}
+for r, ch in enumerate(s):
+    cnt[ch] = cnt.get(ch, 0) + 1
+    while not valid(cnt):        # shrink until valid again
+        cnt[s[l]] -= 1
+        if not cnt[s[l]]: del cnt[s[l]]
+        l += 1
+    best = max(best, r - l + 1)`,
+ trap:'Decide up front: shrink while INVALID (longest) or while VALID (shortest). Mixing them is the usual bug.'},
+
+{p:'Stack',idea:'Last-in-first-out, or a monotonic stack that holds items still waiting for an answer.',
+ trig:'Matching pairs, nested structure, "next greater/smaller element", histogram areas',cx:'O(n) — each element pushed and popped once',
+ tpl:`st = []                       # monotonic increasing
+for i, x in enumerate(a):
+    while st and a[st[-1]] < x:
+        j = st.pop()
+        res[j] = i - j            # x is j's next greater
+    st.append(i)`,
+ trap:'Store INDICES, not values, whenever the answer needs a distance.'},
+
+{p:'Binary Search',idea:'Halve the search space each step. Works on any monotonic predicate, not just sorted arrays.',
+ trig:'Sorted input, or "minimum k such that f(k) is true" — the answer space is searchable even when the input is not',
+ cx:'O(log n)',
+ tpl:`lo, hi = 1, max(a)
+while lo < hi:                   # finds the smallest valid
+    mid = (lo + hi) // 2
+    if feasible(mid): hi = mid
+    else: lo = mid + 1
+return lo`,
+ trap:'Pick one template and never mix. `lo < hi` with `hi = mid` avoids almost every off-by-one.'},
+
+{p:'Linked List',idea:'Pointer surgery. Dummy heads and fast/slow pointers remove nearly all edge cases.',
+ trig:'Reverse, detect cycle, find middle, merge, reorder',cx:'O(n) time, O(1) space',
+ tpl:`dummy = ListNode(0, head); prev = dummy
+slow = fast = head
+while fast and fast.next:        # slow lands on middle
+    slow, fast = slow.next, fast.next.next
+
+prev = None                      # reverse
+while cur:
+    cur.next, prev, cur = prev, cur, cur.next`,
+ trap:'Always use a dummy head when the head itself can be removed or changed.'},
+
+{p:'Trees',idea:'Recursion mirrors structure. DFS asks children a question; BFS walks level by level.',
+ trig:'Depth, path, ancestor, "level order", validate a BST',cx:'O(n) time, O(h) space for DFS',
+ tpl:`def dfs(node):
+    if not node: return 0
+    l, r = dfs(node.left), dfs(node.right)
+    self.best = max(self.best, l + r)   # answer THROUGH this node
+    return 1 + max(l, r)                # answer FROM this node
+
+q = deque([root])                       # BFS by level
+while q:
+    for _ in range(len(q)):
+        n = q.popleft()
+        ...`,
+ trap:'Keep "answer through this node" and "value returned to the parent" as two separate things. Conflating them breaks diameter and max-path-sum.'},
+
+{p:'Tries',idea:'A tree keyed by character. Shared prefixes are stored once.',
+ trig:'Prefix search, autocomplete, matching many words against a grid at once',cx:'O(L) per word',
+ tpl:`class Node:
+    def __init__(self):
+        self.kids = {}
+        self.end = False
+
+cur = root
+for ch in word:
+    cur = cur.kids.setdefault(ch, Node())
+cur.end = True`,
+ trap:'Word Search II needs the trie to prune the DFS — without pruning it times out.'},
+
+{p:'Heap / Priority Queue',idea:'Cheap access to the smallest or largest item while the set keeps changing.',
+ trig:'"Top K", "Kth largest", merge sorted streams, running median, scheduling',cx:'O(n log k)',
+ tpl:`import heapq
+h = []
+for x in nums:
+    heapq.heappush(h, x)
+    if len(h) > k: heapq.heappop(h)   # min-heap of size k
+return h[0]                           # kth largest
+
+heapq.heappush(h, -x)                 # max-heap: negate`,
+ trap:'Python has no max-heap. Negate on the way in AND on the way out.'},
+
+{p:'Backtracking',idea:'Build a candidate, recurse, then undo the choice. Explore the decision tree.',
+ trig:'"All combinations / permutations / subsets", N-Queens, word search, partitioning',cx:'Exponential — pruning is the whole game',
+ tpl:`def bt(start, path):
+    res.append(path[:])              # copy, not the reference
+    for i in range(start, len(nums)):
+        if i > start and nums[i] == nums[i-1]:
+            continue                 # skip duplicates
+        path.append(nums[i])
+        bt(i + 1, path)
+        path.pop()                   # undo`,
+ trap:'Append `path[:]` not `path` — otherwise every result points at the same mutated list.'},
+
+{p:'Graphs',idea:'Nodes and edges. BFS gives shortest hops, DFS explores fully, union-find tracks connectivity.',
+ trig:'Grids ("islands"), dependencies, connectivity, shortest path in an unweighted graph',cx:'O(V + E)',
+ tpl:`def dfs(r, c):
+    if not (0 <= r < R and 0 <= c < C) or grid[r][c] != '1':
+        return
+    grid[r][c] = '0'                 # mark visited IN PLACE
+    for dr, dc in ((1,0),(-1,0),(0,1),(0,-1)):
+        dfs(r+dr, c+dc)
+
+q = deque([(start, 0)])              # BFS = shortest path
+seen = {start}`,
+ trap:'Mark visited when you ENQUEUE, not when you dequeue, or the same node lands in the queue many times.'},
+
+{p:'Advanced Graphs',idea:'Weighted and ordered problems: Dijkstra, topological sort, minimum spanning tree.',
+ trig:'"Cheapest / fastest path", "valid ordering", "connect all points at minimum cost"',cx:'O(E log V) for Dijkstra',
+ tpl:`# Dijkstra
+pq = [(0, src)]; dist = {}
+while pq:
+    d, u = heapq.heappop(pq)
+    if u in dist: continue
+    dist[u] = d
+    for v, w in adj[u]:
+        heapq.heappush(pq, (d + w, v))
+
+# Topological sort (Kahn)
+q = deque([u for u in nodes if indeg[u] == 0])`,
+ trap:'Topological sort only exists on a DAG — if fewer than V nodes come out, there is a cycle. That IS the Course Schedule answer.'},
+
+{p:'1-D DP',idea:'The answer at i is built from answers already computed. Define the state in one sentence first.',
+ trig:'"Number of ways", "min/max cost to reach", "can it be made from"',cx:'O(n) time, O(1) with rolling variables',
+ tpl:`# state: dp[i] = best answer using the first i items
+dp = [0] * (n + 1)
+for i in range(1, n + 1):
+    dp[i] = max(dp[i-1], dp[i-2] + nums[i-1])
+return dp[n]
+
+a = b = 0                         # rolling: O(1) space
+for x in nums: a, b = b, max(b, a + x)`,
+ trap:'Write the state definition as a comment before writing any code. Most DP failures are a vague state, not bad syntax.'},
+
+{p:'2-D DP',idea:'Two changing inputs → a grid. Each cell depends on neighbours above and to the left.',
+ trig:'Two strings compared, a grid walked, knapsack with capacity',cx:'O(n·m)',
+ tpl:`dp = [[0] * (m+1) for _ in range(n+1)]
+for i in range(1, n+1):
+    for j in range(1, m+1):
+        if s1[i-1] == s2[j-1]:
+            dp[i][j] = dp[i-1][j-1] + 1
+        else:
+            dp[i][j] = max(dp[i-1][j], dp[i][j-1])`,
+ trap:'Index off-by-one: dp is 1-indexed, the strings are 0-indexed. Use i-1 / j-1 inside, consistently.'},
+
+{p:'Intervals',idea:'Sort first — by start to merge, by end to pack the most in.',
+ trig:'Meeting rooms, merging ranges, "minimum removals to make them non-overlapping"',cx:'O(n log n), dominated by the sort',
+ tpl:`iv.sort(key=lambda x: x[0])      # merge: sort by START
+out = [iv[0]]
+for s, e in iv[1:]:
+    if s <= out[-1][1]:
+        out[-1][1] = max(out[-1][1], e)
+    else:
+        out.append([s, e])
+
+iv.sort(key=lambda x: x[1])      # max non-overlapping: sort by END`,
+ trap:'Sort by start to merge, by end for greedy scheduling. Using the wrong key silently gives wrong answers.'},
+
+{p:'Greedy',idea:'Take the locally best option and never reconsider. Only valid when you can argue it is safe.',
+ trig:'"Minimum number of jumps / refuels / groups", scheduling by deadline',cx:'Usually O(n) or O(n log n)',
+ tpl:`reach = 0
+for i, x in enumerate(nums):
+    if i > reach: return False     # unreachable
+    reach = max(reach, i + x)
+return True`,
+ trap:'Be ready to justify why greedy is correct here. If you can\'t, it is probably DP.'},
+
+{p:'Bit Manipulation',idea:'Integers as bit sets. XOR cancels pairs, AND masks, shifts move.',
+ trig:'"Appears once while others appear twice", subsets as bitmasks, counting set bits',cx:'O(1) or O(32)',
+ tpl:`x ^ x == 0                    # XOR cancels
+n & (n - 1)                   # clears the lowest set bit
+n & -n                        # isolates the lowest set bit
+(n >> i) & 1                  # read bit i`,
+ trap:'Python ints are unbounded — mask with & 0xFFFFFFFF when a problem assumes 32-bit.'},
+
+{p:'Math & Geometry',idea:'Mostly careful index work: rotations, spirals, in-place marking.',
+ trig:'Matrix rotation, spiral traversal, "do it in place with O(1) extra space"',cx:'O(n·m)',
+ tpl:`m = [list(r) for r in zip(*m)]       # transpose
+for row in m: row.reverse()          # then reverse → rotate 90°
+
+top, bot, l, r = 0, R-1, 0, C-1      # spiral bounds`,
+ trap:'In-place matrix work needs the first row/column as a marker — handle that row/column last.'},
+];
+
+/* ══════════ WORKOUT ══════════ */
+const WK={
+order:['Push','Pull','Legs','Upper','Lower'],
+dayOf:{Mon:'Push',Tue:'Pull',Wed:'Legs',Thu:'Upper',Fri:'Lower',Sat:'Rest',Sun:'Rest'},
+Push:[['Barbell Bench Press','4 × 6-8','main'],['Incline DB Press','3 × 8-10',''],
+ ['Seated DB Shoulder Press','3 × 8-10',''],['Cable Lateral Raise','3 × 12-15',''],
+ ['Overhead Rope Triceps Ext.','3 × 10-12',''],['Triceps Pushdown','3 × 12-15','']],
+Pull:[['Deadlift','3 × 5','main'],['Pull-up (weighted / assisted)','4 × 6-8','main'],
+ ['Barbell Row','3 × 8-10',''],['Seated Cable Row','3 × 10-12',''],
+ ['Face Pull','3 × 15',''],['Barbell Curl','3 × 10-12',''],['Hammer Curl','2 × 12','']],
+Legs:[['Back Squat','4 × 6-8','main'],['Romanian Deadlift','3 × 8-10','main'],
+ ['Leg Press','3 × 10-12',''],['Walking Lunge','3 × 12 / leg',''],
+ ['Lying Leg Curl','3 × 12',''],['Standing Calf Raise','4 × 15','']],
+Upper:[['Incline Barbell Press','4 × 6-8','main'],['Lat Pulldown / Pull-up','4 × 8-10','main'],
+ ['Flat DB Press','3 × 10',''],['Chest-Supported Row','3 × 10-12',''],
+ ['DB Lateral Raise','3 × 15',''],['EZ-Bar Curl','3 × 10',''],['Skullcrusher','3 × 10','']],
+Lower:[['Front Squat / Hack Squat','4 × 8','main'],['Bulgarian Split Squat','3 × 10 / leg',''],
+ ['Hip Thrust','3 × 10-12',''],['Leg Extension','3 × 15',''],
+ ['Seated Calf Raise','4 × 15',''],['Hanging Leg Raise','3 × 12','']],
+Rest:[]
+};
+
+/* suggested schedule — notice period, evening gym */
+const SCHED2={
+wd:[['07:00 - 07:15','Wake + water, no phone','life'],
+ ['07:15 - 08:45','DSA — 2 problems (protected block)','dsa'],
+ ['09:00 - 10:00','Breakfast + 3 applications / referral messages','apply'],
+ ['11:00 - 20:00','Office','work'],
+ ['20:15 - 21:30','Gym','gym'],
+ ['21:45 - 22:15','System design OR project','sd'],
+ ['22:30 - 22:45','Journal + pick tomorrow\'s one thing','journal']],
+Sat:[['08:30 - 09:30','Gym (optional 6th day / cardio)','gym'],
+ ['10:00 - 12:30','DSA deep block — 4-5 problems + revision','dsa'],
+ ['14:00 - 16:00','System design — write it out, don\'t just read','sd'],
+ ['16:00 - 17:30','Applications + referral follow-ups','apply']],
+Sun:[['09:00 - 11:00','Mock interview or timed problem set','dsa'],
+ ['11:15 - 12:00','Behavioural story rehearsal (out loud)','behav'],
+ ['16:00 - 17:30','Revision — re-solve failed problems from memory','dsa'],
+ ['17:30 - 18:00','Weekly review + plan next week','journal']]
+};
+function applySched2(){
+  const mk=(a)=>a.map((x,i)=>({id:'sc'+Date.now()+i+Math.random().toString(36).slice(2,5),
+    time:x[0],act:x[1],cat:x[2]}));
+  ['Mon','Tue','Wed','Thu','Fri'].forEach(d=>{
+    S.sched[d]=mk(SCHED2.wd).map(b=>b.cat==='gym'?Object.assign({},b,{act:'Gym — '+WK.dayOf[d]}):b);
+  });
+  S.sched.Sat=mk(SCHED2.Sat); S.sched.Sun=mk(SCHED2.Sun);
+  save();closeModal();render();toast('Schedule replaced');
+}
+function confirmSched2(){
+  modal('<h3>Load suggested schedule?</h3><div class="msub">replaces all current blocks</div>'+
+   '<div style="font-size:13px;color:var(--tx2);line-height:1.6">Morning DSA before office, gym in the evening after work, '+
+   'Push / Pull / Legs / Upper / Lower across Mon–Fri. Your current blocks will be overwritten.</div>'+
+   '<div class="mact"><button class="btn" onclick="closeModal()">Cancel</button>'+
+   '<button class="btn pri" onclick="applySched2()">Replace</button></div>');
+}
+
+/* workout helpers */
+function wkToday(){return S.wk[todayISO()]}
+function wkDayFor(d){const o=(S.wk[d]&&S.wk[d].day);return o||WK.dayOf[dayName(d)]||'Rest'}
+function wkLast(ex){
+  const ds=Object.keys(S.wk).filter(d=>S.wk[d]&&S.wk[d].log&&S.wk[d].log[ex]&&S.wk[d].log[ex].length)
+    .sort().reverse();
+  if(!ds.length)return null;
+  return {date:ds[0],sets:S.wk[ds[0]].log[ex]};
+}
+function wkDone(d){const w=S.wk[d];return !!(w&&w.done)}
+function wkCount(){return Object.keys(S.wk).filter(d=>S.wk[d].done).length}
+function wkThisWeek(){
+  const t=new Date(),dow=(t.getDay()+6)%7,mon=new Date(t);mon.setDate(t.getDate()-dow);
+  let n=0;for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);if(wkDone(iso(d)))n++}
+  return n;
+}
+function vWork(){
+  const d=todayISO(),day=wkDayFor(d),w=S.wk[d]||{day,log:{},done:false};
+  const ex=WK[day]||[];
+  let h=`<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+    ${stat('This week',wkThisWeek(),'/ 5 sessions','#4ec98a',wkThisWeek()/5*100)}
+    ${stat('Total logged',wkCount(),'sessions','var(--sd)',Math.min(100,wkCount()*2))}
+    ${stat('Today',day,'','var(--plan)',w.done?100:0)}
+  </div>
+  <div class="fbar">
+    <span class="dim mono" style="font-size:11.5px">Today's split</span>
+    <select id="wd" onchange="wkSetDay(this.value)">${WK.order.concat(['Rest']).map(x=>
+      `<option${x===day?' selected':''}>${x}</option>`).join('')}</select>
+    ${day!=='Rest'?`<button class="btn ${w.done?'':'pri'}" onclick="wkFinish()">${w.done?'✓ Session logged':'Finish session'}</button>`:''}
+  </div>`;
+
+  if(day==='Rest'){
+    h+=`<div class="empty">Rest day. Walk 8–10k steps and eat properly — that's the whole job today.<br>
+      <span style="font-size:12px">Training anyway? Pick a split above.</span></div>`;
+  }else{
+    h+=`<div class="dim mono" style="font-size:11.5px;margin-bottom:10px">
+      Tap an exercise to log your sets. "Last" shows what you did before — beat it by a rep or 2.5kg.</div>`;
+    ex.forEach(([n,t,tag],ei)=>{
+      const sets=(w.log&&w.log[n])||[],last=wkLast(n);
+      const vol=sets.reduce((a,s)=>a+(+s.w||0)*(+s.r||0),0);
+      h+=`<div class="exrow" onclick="wkOpenIdx(${ei})">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13.4px;color:#fff;font-weight:${tag==='main'?'700':'500'}">
+            ${esc(n)}${tag==='main'?' <span class="chip" style="color:var(--plan);border-color:#54452a">key lift</span>':''}</div>
+          <div class="dim mono" style="font-size:11px;margin-top:3px">target ${esc(t)}
+            ${last?` · last ${last.sets.map(s=>s.w+'×'+s.r).join(', ')}`:' · no history yet'}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          ${sets.length?`<div class="mono" style="font-size:12px;color:var(--dsa)">${sets.map(s=>s.w+'×'+s.r).join(' ')}</div>
+            <div class="dim mono" style="font-size:10px">${vol} kg vol</div>`
+            :'<span class="dim mono" style="font-size:11px">log →</span>'}</div></div>`;
+    });
+    h+=`<div class="field" style="margin-top:14px"><label class="f">Session note</label>
+      <input class="inp" id="wnote" value="${esc(w.note||'')}" placeholder="energy, niggles, what felt heavy"
+        onchange="wkNote(this.value)"></div>`;
+  }
+  const hist=Object.keys(S.wk).filter(x=>S.wk[x].done).sort().reverse().slice(0,10);
+  if(hist.length){
+    h+=`<div class="sh">Recent sessions</div>`;
+    hist.forEach(x=>{const s=S.wk[x],n=Object.keys(s.log||{}).length;
+      h+=`<div class="lrow"><span class="cb on">✓</span>
+        <span class="nm">${fmtDate(x)} · ${esc(s.day)}</span>
+        <span class="chip">${n} exercises</span>
+        ${s.note?`<span class="dim" title="${esc(s.note)}">✎</span>`:''}</div>`});
+  }
+  return h;
+}
+function wkEnsure(){const d=todayISO();if(!S.wk[d])S.wk[d]={day:wkDayFor(d),log:{},done:false};return S.wk[d]}
+function wkSetDay(v){const w=wkEnsure();w.day=v;save();render()}
+function wkNote(v){const w=wkEnsure();w.note=v;save()}
+function wkFinish(){const w=wkEnsure();w.done=!w.done;save();render();
+  toast(w.done?'Session logged — streak safe':'Unmarked')}
+let wkCur=null;
+function wkOpenIdx(i){const d=todayISO(),day=wkDayFor(d);const e=(WK[day]||[])[i];if(e)wkOpen(e[0])}
+function wkOpen(n){
+  wkCur=n;
+  const w=wkEnsure(),sets=(w.log[n]||[]).slice(),last=wkLast(n);
+  while(sets.length<5)sets.push({w:'',r:''});
+  modal(`<h3>${esc(n)}</h3><div class="msub">${last?'last: '+last.sets.map(s=>s.w+'kg × '+s.r).join(' · ')+'  ('+fmtDate(last.date)+')':'first time logging this'}</div>
+    <div class="dim" style="font-size:12px;margin-bottom:12px">Leave a row blank to skip it.</div>
+    ${sets.map((s,i)=>`<div class="row" style="margin-bottom:7px">
+      <span class="mono dim" style="width:42px;font-size:11.5px">Set ${i+1}</span>
+      <input class="inp" id="w-${i}" type="number" step="0.5" placeholder="kg" value="${esc(s.w)}" style="flex:1">
+      <input class="inp" id="r-${i}" type="number" placeholder="reps" value="${esc(s.r)}" style="flex:1"></div>`).join('')}
+    <div class="mact"><button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" onclick="wkSave()">Save sets</button></div>`);
+}
+function wkSave(){
+  const n=wkCur; if(!n)return;
+  const w=wkEnsure(),out=[];
+  for(let i=0;i<5;i++){const wt=val('w-'+i),r=val('r-'+i);if(wt!==''&&r!=='')out.push({w:wt,r:r})}
+  if(out.length)w.log[n]=out;else delete w.log[n];
+  save();closeModal();render();toast('Logged');
+}
+
+/* ══════════ PATTERNS VIEW ══════════ */
+let openP=null;
+function vPat(){
+  let h=`<div class="dim mono" style="font-size:11.5px;margin-bottom:14px">
+    When you're stuck, read the trigger — not the solution. Recognising the pattern is the skill being tested.</div>`;
+  REF.forEach((r,i)=>{
+    const probs=allDsa().filter(p=>p.p===r.p),done=probs.filter(p=>dsaSt(p.id)===1).length;
+    const on=openP===i;
+    h+=`<div class="acc"><button class="acch" onclick="openP=${on?'null':i};render()">
+      <span class="t"><b>${esc(r.p)}</b><span>${esc(r.idea)}</span></span>
+      <span class="mini"><i style="width:${probs.length?done/probs.length*100:0}%;background:var(--dsa)"></i></span>
+      <span class="dim mono" style="font-size:11px">${done}/${probs.length}</span></button>`;
+    if(on){
+      h+=`<div class="accb">
+        <div class="patlbl">Recognise it by</div><div class="pattxt">${esc(r.trig)}</div>
+        <div class="patlbl">Complexity</div><div class="pattxt mono">${esc(r.cx)}</div>
+        <div class="patlbl">Template</div><pre class="code">${esc(r.tpl)}</pre>
+        <div class="patlbl" style="color:var(--app)">Where people lose the point</div>
+        <div class="pattxt">${esc(r.trap)}</div>
+        <button class="btn sm" style="margin-top:12px" onclick="dF={w:'',p:'${esc(r.p)}',s:'',d:'',q:''};go('dsa')">
+          Open the ${probs.length} problems →</button></div>`;
+    }
+    h+=`</div>`;
+  });
+  return h;
+}
+
+/* ══════════ NOW (focus) ══════════ */
+let tState={left:25*60,run:false,label:''};
+function fmtT(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function tTick(){
+  if(!tState.run)return;
+  tState.left--;
+  if(tState.left<=0){
+    tState.run=false;tState.left=25*60;
+    S.focus.sessions.push({date:todayISO(),label:tState.label});
+    save();render();toast('25 minutes done. Stand up, then pick the next one.');
+    try{new AudioContext();}catch(e){}
+    return;
+  }
+  const e=document.getElementById('tmr');if(e)e.textContent=fmtT(tState.left);
+}
+function tStart(lbl){tState.label=lbl||'focus';tState.run=true;render()}
+function tPause(){tState.run=false;render()}
+function tReset(){tState.run=false;tState.left=25*60;render()}
+function todaySessions(){return S.focus.sessions.filter(s=>s.date===todayISO()).length}
+
+function nextActions(){
+  const d=todayISO(),wk=curWeek(),out=[];
+  const todayDsa=allDsa().filter(p=>p.w===wk&&dsaSt(p.id)===0);
+  if(todayDsa.length)out.push({k:'dsa',t:todayDsa[0].n,s:'DSA · '+todayDsa[0].p+' · '+todayDsa[0].d,
+    go:"dsaOpen('"+todayDsa[0].id+"')"});
+  const day=wkDayFor(d);
+  if(day!=='Rest'&&!wkDone(d))out.push({k:'gym',t:day+' day',s:'Workout · '+(WK[day]||[]).length+' exercises',go:"go('work')"});
+  const pw=SEED.plan.find(p=>p.w===wk);
+  if(pw){const t=pw.tasks.find(x=>!S.plan[x.id]);if(t)out.push({k:'plan',t:t.t,s:'Week '+wk+' task',go:"go('plan')"})}
+  const sd=SEED.sysd.find(x=>x.w===wk&&!(S.sd[x.id]&&S.sd[x.id].s));
+  if(sd)out.push({k:'sd',t:sd.n,s:'System design · week '+sd.w,go:"sdOpen('"+sd.id+"')"});
+  if(!S.jr.find(j=>j.date===d))out.push({k:'jr',t:'Log today',s:'Journal · two lines is enough',go:"jrNew()"});
+  return out;
+}
+function vNow(){
+  const d=todayISO(),day=wkDayFor(d);
+  const dsaToday=Object.keys(S.dsa).filter(k=>S.dsa[k].date===d&&S.dsa[k].s===1).length;
+  const bars=[
+    {t:'1 DSA problem',ok:dsaToday>=1,go:"go('dsa')"},
+    day==='Rest'?{t:'8k steps / rest day',ok:true,go:"go('work')"}:{t:'Gym — '+day,ok:wkDone(d),go:"go('work')"},
+    {t:'Journal 2 lines',ok:!!S.jr.find(j=>j.date===d),go:"jrNew()"},
+  ];
+  const cleared=bars.every(b=>b.ok);
+  const acts=nextActions();
+  const first=acts[0];
+
+  let h=`<div class="nowgrid">
+    <div class="nowmain">
+      <div class="nowlbl">Do this next</div>`;
+  if(first){
+    h+=`<div class="nowbig">${esc(first.t)}</div>
+      <div class="nowsub">${esc(first.s)}</div>
+      <div class="timer"><span id="tmr">${fmtT(tState.left)}</span></div>
+      <div class="row" style="margin-top:4px">
+        ${tState.run?`<button class="btn" onclick="tPause()">Pause</button>`
+          :`<button class="btn pri" onclick="tStart('${esc(first.k)}')">Start 25 min</button>`}
+        <button class="btn" onclick="tReset()">Reset</button>
+        <button class="btn" onclick="${first.go}">Open it</button>
+        <span class="dim mono" style="font-size:11.5px">${todaySessions()} session${todaySessions()===1?'':'s'} today</span>
+      </div>
+      <div class="dim" style="font-size:12px;margin-top:12px;line-height:1.55">
+        You don't have to finish it. Start the timer and do the first two minutes — that's the only decision you need to make right now.</div>`;
+  }else{
+    h+=`<div class="nowbig" style="color:var(--ok)">Everything's clear</div>
+      <div class="nowsub">Nothing queued for today. Rest, or pull something forward from next week.</div>`;
+  }
+  h+=`</div>
+    <div class="nowside">
+      <div class="nowlbl">Minimum day ${cleared?'<span style="color:var(--ok)">· cleared</span>':''}</div>
+      <div class="dim" style="font-size:12px;margin:-2px 0 10px">Hit these three and today counts. Anything more is a bonus.</div>`;
+  bars.forEach(b=>{
+    h+=`<div class="lrow${b.ok?' done':''}" style="margin-bottom:5px" onclick="${b.go}">
+      <span class="cb${b.ok?' on':''}">✓</span><span class="nm">${esc(b.t)}</span></div>`;
+  });
+  h+=`<div class="nowlbl" style="margin-top:18px">Then, if there's room</div>`;
+  acts.slice(1,4).forEach(a=>{
+    h+=`<div class="lrow" style="margin-bottom:5px" onclick="${a.go}">
+      <span class="nm" style="font-size:12.5px">${esc(a.t)}</span>
+      <span class="chip">${esc(a.k)}</span></div>`;
+  });
+  if(acts.length<2)h+=`<div class="dim" style="font-size:12px">Nothing else queued.</div>`;
+  h+=`</div></div>`;
+
+  // brain dump
+  const open=(S.inbox||[]).filter(i=>!i.done);
+  h+=`<div class="sh">Brain dump <span class="n">${open.length} open · gets it out of your head so it stops costing you attention</span></div>
+    <div class="row" style="margin-bottom:10px">
+      <input class="inp" id="ibx" placeholder="Anything pulling at you — a task, an idea, a worry. Enter to add." style="flex:1">
+      <button class="btn" onclick="ibxAdd()">Add</button></div>`;
+  if(open.length){
+    open.slice().reverse().forEach(i=>{
+      h+=`<div class="lrow"><span class="cb" onclick="ibxDone('${i.id}')">✓</span>
+        <span class="nm" style="white-space:normal">${esc(i.t)}</span>
+        <button class="btn sm" onclick="ibxDel('${i.id}')">×</button></div>`;
+    });
+  }else{
+    h+=`<div class="dim" style="font-size:12.5px">Head's empty. Good.</div>`;
+  }
+  return h;
+}
+function ibxAdd(){
+  const e=document.getElementById('ibx'),t=(e&&e.value||'').trim();
+  if(!t)return;
+  S.inbox.push({id:'i'+Date.now(),t,done:false,date:todayISO()});
+  save();render();
+  const n=document.getElementById('ibx');if(n)n.focus();
+}
+function ibxDone(id){const i=S.inbox.find(x=>x.id===id);if(i)i.done=true;save();render()}
+function ibxDel(id){S.inbox=S.inbox.filter(x=>x.id!==id);save();render()}
+function bindNow(){
+  const e=document.getElementById('ibx');
+  if(e)e.onkeydown=ev=>{if(ev.key==='Enter')ibxAdd()};
+}
+
 /* ══════════ render ══════════ */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function val(id){const e=document.getElementById(id);return e?e.value:''}
 function render(){
   chrome();
-  const R={today:vToday,dsa:vDsa,sd:vSd,plan:vPlan,sched:vSched,comp:vComp,jr:vJr,data:vData};
+  const R={now:vNow,today:vToday,dsa:vDsa,pat:vPat,sd:vSd,work:vWork,plan:vPlan,sched:vSched,
+    comp:vComp,jr:vJr,data:vData};
   document.getElementById('v-'+cur).innerHTML=R[cur]();
+  if(cur==='now')bindNow();
   if(cur==='dsa')bindDsa();
   if(cur==='comp')bindComp();
   if(cur==='jr'){const q=document.getElementById('jq');
     if(q)q.oninput=e=>{jq=e.target.value;const p=e.target.selectionStart;render();
       const n=document.getElementById('jq');if(n){n.focus();n.setSelectionRange(p,p)}}}
 }
-load();buildNav();render();
+load();buildNav();render();setInterval(tTick,1000);
 </script>
 </body></html>
